@@ -20,7 +20,7 @@ it then updates the flowchart with every code change.
 
 CI validates the plugin manifest and renders every model in `examples/`
 with Archify, checking each cited source line against its pinned commit.
-Run the same check locally:
+Run the same check locally (needs Node.js, git, and an Archify v3.3.5 checkout, as in CI):
 
 ```sh
 scripts/check-examples.sh <path to archify skill> out
