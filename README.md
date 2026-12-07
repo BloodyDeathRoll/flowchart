@@ -11,19 +11,20 @@ date as you change the code.** It is a plugin for Claude Code.
 
 ## Install
 
-Requires Claude Code 2.1.292+, Node.js 18+ and git (Git for Windows on
-Windows).
+Requires [Claude Code](https://claude.com/claude-code) 2.1.292+,
+[Node.js](https://nodejs.org) 18+ and git.
 
-In a terminal, run these two commands (the same on Windows, Mac and Linux):
+In a terminal (the same on Windows, Mac and Linux):
 
 ```sh
 npx -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
+cd /path/to/your/project
 claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope project
 ```
 
-1. The first installs Archify, which draws the diagrams. Once per computer.
-2. The second turns Flowchart on for one project. Run it inside that
-   project's folder, once per project.
+The first line installs Archify, which draws the diagrams (once per
+computer). The last line turns Flowchart on for that project (once per
+project). Everyone on the project runs these on their own computer.
 
 ## Use
 
