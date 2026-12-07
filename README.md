@@ -1,0 +1,21 @@
+# Flowchart
+
+A Claude Code plugin that keeps a living flowchart of a product: every element
+and how it runs. Start it with a new product or point it at an existing one;
+it then updates the flowchart with every code change.
+
+**Status:** early. Nothing usable yet. The plan and work packages are in
+[`docs/PLAN.md`](docs/PLAN.md); progress is on the
+[project board](https://github.com/users/BloodyDeathRoll/projects/7).
+
+## Requirements
+
+- [Claude Code](https://claude.com/claude-code)
+- [Archify](https://github.com/tt-a1i/archify) 3.3.5 or later, installed as a
+  Claude Code skill in `~/.claude/skills/archify` or `.claude/skills/archify`.
+  Flowchart renders through it and does not bundle a copy.
+- Node.js 18 or later (for Archify's renderer)
+
+## License
+
+MIT. Archify is a separate project under Apache-2.0.
