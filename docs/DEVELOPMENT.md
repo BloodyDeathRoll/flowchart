@@ -1,9 +1,9 @@
 # Working on the plugin
 
-Run Claude Code with your clone loaded:
+From the root of your clone, run Claude Code with the plugin loaded:
 
 ```sh
-claude --plugin-dir ./flowchart
+claude --plugin-dir .
 ```
 
 Checks (the same ones CI runs):
@@ -11,7 +11,7 @@ Checks (the same ones CI runs):
 ```sh
 claude plugin validate .
 node --test scripts/*.test.mjs
-scripts/check-examples.sh <path to archify skill> out
+scripts/check-examples.sh <path to archify skill> out   # pages go to out/
 ```
 
 `check-examples.sh` renders every model in `examples/` and checks each cited
