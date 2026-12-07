@@ -52,7 +52,7 @@ keep updated), not the drawing.
 | # | Point | Decide by |
 |---|---|---|
 | O1 | Can Archify's workflow type express our gates, dropped spurs and runtime pills? Tested on rosa. If not: extend Archify upstream, or change renderer. | P0-2 |
-| O2 | How the plugin gets Archify: required install, or a pinned copy. | P0-1 |
+| O2 | ~~How the plugin gets Archify.~~ Decided 2026-12-07: required install (Archify 3.3.5 or later as a skill). A pinned copy would add 26 MB to the plugin. | P0-1 |
 | O3 | Hook trigger: after each file edit, at commit, or a GitHub Action on push. | P3-1 |
 | O4 | Where the model file lives in a product repo, and its name. | P1-1 |
 
