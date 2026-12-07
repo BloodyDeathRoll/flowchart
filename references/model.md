@@ -60,4 +60,5 @@ Runs the check above, then renders `flowchart/<name>.html` with Archify at
 `standard` quality and runs Archify's artifact check on the page. A model
 traced from code is checked against the git repo it sits in, so commit the
 code you cite first. It needs Archify 3.3.5 or later, found in `$ARCHIFY_DIR`,
-`.claude/skills/archify` or `~/.claude/skills/archify`.
+`.claude/skills/archify` (relative to where you run it) or
+`~/.claude/skills/archify`.

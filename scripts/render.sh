@@ -19,7 +19,7 @@ if [ -z "$archify" ]; then
     "(https://github.com/tt-a1i/archify), or set ARCHIFY_DIR." >&2
   exit 1
 fi
-version=$(node -p 'require(process.argv[1]).version' "$archify/package.json")
+version=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$archify/package.json")
 if [ "$(printf '%s\n%s\n' "$MIN_ARCHIFY" "$version" | sort -V | head -1)" != "$MIN_ARCHIFY" ]; then
   echo "Archify $version in $archify is older than $MIN_ARCHIFY. Update it." >&2
   exit 1
@@ -29,9 +29,16 @@ node "$HERE/check-model.mjs" "$MODEL"
 
 args=()
 if node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).meta?.repository ? 0 : 1)' "$MODEL"; then
-  args=(--repo-root "${FLOWCHART_REPO_ROOT:-$(git -C "$(dirname "$MODEL")" rev-parse --show-toplevel)}")
+  root="${FLOWCHART_REPO_ROOT:-}"
+  if [ -z "$root" ] && ! root=$(git -C "$(dirname "$MODEL")" rev-parse --show-toplevel 2>/dev/null); then
+    echo "$MODEL cites source files, so it needs the git repo they are in." \
+      "Put the model inside that repo or set FLOWCHART_REPO_ROOT." >&2
+    exit 1
+  fi
+  args=(--repo-root "$root")
 fi
 export ARCHIFY_UPDATE_CHECK_DISABLED=1
-node "$archify/bin/archify.mjs" render workflow "$MODEL" "$OUT" --quality standard "${args[@]}" >/dev/null
+# ${args[@]+...} keeps an empty array safe under set -u on bash 3.2 (macOS).
+node "$archify/bin/archify.mjs" render workflow "$MODEL" "$OUT" --quality standard ${args[@]+"${args[@]}"} >/dev/null
 node "$archify/bin/archify.mjs" check "$OUT" >/dev/null
 echo "$OUT"

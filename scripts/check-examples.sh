@@ -15,6 +15,8 @@ files=(examples/**/*.workflow.json)
 [ ${#files[@]} -gt 0 ] || { echo "no example models in examples/" >&2; exit 1; }
 
 HERE=$(dirname "$0")
+# Every model's own rules first, before any clone; render.sh checks them again.
+node "$HERE/check-model.mjs" "${files[@]}"
 
 for f in "${files[@]}"; do
   info=$(node -e '
