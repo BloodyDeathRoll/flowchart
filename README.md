@@ -9,7 +9,7 @@ date as you change the code.** It is a plugin for Claude Code.
 - Every box links to the line of code it comes from.
 - When you commit code changes, Claude updates the diagram.
 
-## Install
+## Install (once per computer)
 
 Requires [Claude Code](https://claude.com/claude-code) 2.1.292+,
 [Node.js](https://nodejs.org) 18+ and git.
@@ -18,29 +18,34 @@ In a terminal (the same on Windows, Mac and Linux):
 
 ```sh
 npx -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
-cd /path/to/your/project
-claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope project
+claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope user
+claude plugin disable flowchart@flowchart --scope user
 ```
 
-The first line installs Archify, which draws the diagrams (once per
-computer). The last line turns Flowchart on for that project (once per
-project). Everyone on the project runs these on their own computer.
+This installs Archify (it draws the diagrams) and Flowchart. Flowchart stays
+off until you turn it on in a project.
 
-## Use
+## Turn it on in a project
 
-1. Open Claude Code in your project.
-2. Type one of these:
-   - `/flowchart:adopt` if the project already has code.
-   - `/flowchart:init` if it is new and only has a plan.
-3. Open `flowchart/<name>.html` in your browser to see the diagram.
-4. Commit the `flowchart/` folder with your code.
+In the project's folder:
 
-That's it. From now on, when you commit code that the diagram shows, Claude
-updates the diagram at the end of its next reply. To update it right away,
-type `/flowchart:update`.
+```sh
+claude plugin enable flowchart@flowchart --scope project
+```
 
-To turn Flowchart off in a project, run this in the project folder
-(`enable` instead of `disable` turns it back on):
+Then start Claude Code in that project:
+
+1. Type `/flowchart:adopt` if the project already has code, or
+   `/flowchart:init` if it is new and only has a plan.
+2. Open `flowchart/<name>.html` in your browser to see the diagram.
+3. Commit the `flowchart/` folder and `.claude/settings.json` with your code.
+   Teammates who did the install above then have it on in this project too.
+
+From now on, when you commit code that the diagram shows, Claude updates the
+diagram at the end of its next reply. To update it right away, type
+`/flowchart:update`.
+
+To turn it off in that project:
 
 ```sh
 claude plugin disable flowchart@flowchart --scope project
