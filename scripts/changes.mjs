@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+// Maps the code changes since a model's pinned commit onto its boxes
+// (references/update.md). With --apply, moves cited line numbers that only
+// shifted and pins the model to HEAD; boxes whose cited lines changed are
+// listed for review and left for the update skill.
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const OTHER_MAX = 50;
+
+const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
+
+// Hunks of `git diff -U0` as [oldStart, oldCount, newStart, newCount].
+export function parseHunks(diff) {
+  const hunks = [];
+  for (const m of diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
+    hunks.push([+m[1], m[2] === undefined ? 1 : +m[2], +m[3], m[4] === undefined ? 1 : +m[4]]);
+  }
+  return hunks;
+}
+
+// Where old line `line` sits after the hunks: { line, changed }.
+// A line inside a changed hunk maps to the hunk's new start and is flagged.
+export function mapLine(line, hunks) {
+  let offset = 0;
+  for (const [a, b, c, d] of hunks) {
+    if (b === 0) {
+      // pure insertion after old line a
+      if (a < line) offset += d;
+      continue;
+    }
+    if (a + b - 1 < line) {
+      offset += d - b;
+      continue;
+    }
+    if (a <= line) return { line: Math.max(c, 1), changed: true };
+  }
+  return { line: line + offset, changed: false };
+}
+
+export function changes(modelPath, doc) {
+  const repo = doc.meta?.repository;
+  const none = { nodes: [], citedChanged: [], other: [], otherTotal: 0, otherDirs: {} };
+  if (!repo) return { status: "plan", ...none };
+  const cwd = git(dirname(modelPath), "rev-parse", "--show-toplevel").trim();
+  const from = repo.revision;
+  const to = git(cwd, "rev-parse", "HEAD").trim();
+  if (from === to) return { status: "current", from, to, ...none };
+  const has = (rev) => {
+    try {
+      git(cwd, "cat-file", "-e", `${rev}^{commit}`);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (!has(from)) return { status: "missing", from, to, ...none };
+  const ancestor = (a, b) => {
+    try {
+      git(cwd, "merge-base", "--is-ancestor", a, b);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // The model describes newer code than the checkout: leave it alone.
+  if (ancestor(to, from)) return { status: "ahead", from, to, ...none };
+  const status = ancestor(from, to) ? "behind" : "diverged";
+
+  const changed = new Map(); // path -> status letter
+  for (const row of git(cwd, "diff", "--name-status", "--no-renames", from, to).split("\n")) {
+    if (!row) continue;
+    const [status, path] = row.split("\t");
+    changed.set(path, status[0]);
+  }
+  const hunks = new Map();
+  const hunksOf = (path) => {
+    if (!hunks.has(path)) hunks.set(path, parseHunks(git(cwd, "diff", "-U0", from, to, "--", path)));
+    return hunks.get(path);
+  };
+
+  const fileAt = new Map();
+  // The cited line's text at the pinned commit, so a reviewer sees what it said.
+  const was = (path, line) => {
+    if (line === undefined) return undefined;
+    if (!fileAt.has(path)) fileAt.set(path, git(cwd, "show", `${from}:${path}`).split("\n"));
+    return fileAt.get(path)[line - 1];
+  };
+  const cited = new Set();
+  const nodes = [];
+  for (const n of Array.isArray(doc.nodes) ? doc.nodes : []) {
+    if (!n || !Array.isArray(n.sources)) continue;
+    const sources = n.sources.map((s) => {
+      cited.add(s.path);
+      const st = changed.get(s.path);
+      if (st === undefined) return { ...s, state: "same" };
+      if (st === "D") return { ...s, state: "gone", was: was(s.path, s.line) };
+      if (s.line === undefined) return { ...s, state: "file-changed" };
+      const m = mapLine(s.line, hunksOf(s.path));
+      const end = s.end_line === undefined ? undefined : mapLine(s.end_line, hunksOf(s.path));
+      if (m.changed || end?.changed) return { ...s, state: "changed", was: was(s.path, s.line) };
+      const state = m.line === s.line && end?.line === s.end_line ? "same" : "moved";
+      return { ...s, newLine: m.line, ...(end ? { newEndLine: end.line } : {}), state };
+    });
+    if (sources.some((s) => s.state !== "same")) nodes.push({ id: n.id, label: n.label, sources });
+  }
+  const all = [...changed.keys()].filter((p) => !cited.has(p));
+  // Large commits (data refreshes) can touch thousands of files: list the
+  // first OTHER_MAX and count the rest by folder.
+  const otherDirs = {};
+  for (const p of all) {
+    const dir = p.includes("/") ? p.split("/").slice(0, 2).join("/").replace(/\/[^/]*\.[^/]*$/, "") : ".";
+    otherDirs[dir] = (otherDirs[dir] ?? 0) + 1;
+  }
+  // Cited files that changed at all: new steps or new behaviour can land in
+  // them on lines no box cites yet.
+  const citedChanged = [...cited].filter((p) => changed.has(p)).sort();
+  return { status, from, to, nodes, citedChanged, other: all.slice(0, OTHER_MAX), otherTotal: all.length, otherDirs };
+}
+
+// Rewrites moved lines and pins the model to `to`. Changed and gone sources
+// keep their old line for the reviewer. Returns the boxes to review.
+export function apply(doc, result) {
+  const byId = new Map(result.nodes.map((n) => [n.id, n]));
+  for (const n of doc.nodes ?? []) {
+    const r = n && byId.get(n.id);
+    if (!r) continue;
+    n.sources = n.sources.map((s, i) => {
+      const m = r.sources[i];
+      if (m.state !== "moved") return s;
+      return { ...s, line: m.newLine, ...(m.newEndLine === undefined ? {} : { end_line: m.newEndLine }) };
+    });
+  }
+  doc.meta.repository.revision = result.to;
+  return result.nodes.filter((n) => n.sources.some((s) => s.state !== "same" && s.state !== "moved"));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const write = args.includes("--apply");
+  const path = args.find((a) => !a.startsWith("--"));
+  if (!path) {
+    console.error("usage: changes.mjs <name>.workflow.json [--apply]");
+    process.exit(2);
+  }
+  const doc = JSON.parse(readFileSync(path, "utf8"));
+  const result = changes(path, doc);
+  if (write && (result.status === "behind" || result.status === "diverged")) {
+    result.review = apply(doc, result).map((n) => n.id);
+    const indent = readFileSync(path, "utf8").match(/^\{\n([ \t]+)/)?.[1] ?? 2;
+    writeFileSync(path, JSON.stringify(doc, null, indent) + "\n");
+  }
+  console.log(JSON.stringify(result, null, 1));
+}

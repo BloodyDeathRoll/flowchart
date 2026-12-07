@@ -16,6 +16,14 @@ it then updates the flowchart with every code change.
   Flowchart renders through it and does not bundle a copy.
 - Node.js 18 or later (for Archify's renderer)
 
+## Use
+
+| Skill | When |
+|---|---|
+| `/flowchart:init` | a new product with a plan and little or no code |
+| `/flowchart:adopt` | an existing product: learns the code and draws its first flowchart |
+| `/flowchart:update` | after commits: changes only the boxes the commits touched |
+
 ## The model
 
 Each product has one model, `flowchart/<name>.workflow.json`, in its own
