@@ -30,14 +30,14 @@ that no box cites; `otherTotal` counts them all and `otherDirs` counts them by f
 |---|---|---|
 | `same` | the cited line is unchanged | nothing to do |
 | `moved` | the cited line is unchanged but its number shifted | `--apply` |
-| `renamed` | the cited file was renamed (`newPath`) and the cited line is unchanged | `--apply` |
+| `renamed` | the cited file was renamed (`newPath`) and the cited line is unchanged; for a whole-file citation, the file is unchanged too | `--apply` |
 | `changed` | the cited line itself was edited or removed | the update skill |
 | `gone` | the cited file was deleted, and git found no rename | the update skill |
 | `file-changed` | the source cites a whole file and that file changed | the update skill |
 
 A `changed` or `gone` source carries `was`: the cited line's text at the
-pinned commit. A source in a renamed file carries `newPath`, also when its
-line `changed`.
+pinned commit. A source in a renamed file carries `newPath`, also when it is
+`changed` or `file-changed`.
 
 `--apply` writes the shifted line numbers and renamed paths, pins the model
 to `HEAD`, and adds

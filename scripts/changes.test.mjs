@@ -207,3 +207,28 @@ test("a renamed cited file is followed; a line changed in it is flagged with the
   assert.deepEqual(review.map((n) => n.id), ["b"]);
   rmSync(r.dir, { recursive: true });
 });
+
+test("a whole-file citation follows a pure rename, and is reviewed after an edited one", () => {
+  const r = repo();
+  r.doc.nodes[2].sources = [{ path: "lib.sh" }];
+  r.doc.nodes.push({ id: "e", label: "E", sources: [{ path: "gone.sh" }] });
+  r.g("mv", "lib.sh", "lib2.sh"); // pure rename
+  r.g("mv", "gone.sh", "gone2.sh"); // rename plus an edit
+  writeFileSync(join(r.dir, "gone2.sh"), "gone 1\ngone 2\ngone 3\ngone 4\n");
+  r.g("add", "-A");
+  r.g("commit", "-qm", "renames");
+  const byId = Object.fromEntries(changes(r.model, r.doc).nodes.map((n) => [n.id, n.sources[0]]));
+  assert.deepEqual([byId.c.state, byId.c.newPath], ["renamed", "lib2.sh"]);
+  assert.deepEqual([byId.e.state, byId.e.newPath], ["file-changed", "gone2.sh"]);
+  rmSync(r.dir, { recursive: true });
+});
+
+test("citing a rename's new name, which did not exist at the pin, is flagged", () => {
+  const r = repo();
+  r.doc.nodes[2].sources = [{ path: "lib2.sh", line: 1 }];
+  r.g("mv", "lib.sh", "lib2.sh");
+  r.g("commit", "-qm", "rename");
+  const c = changes(r.model, r.doc).nodes.find((n) => n.id === "c");
+  assert.equal(c.sources[0].state, "changed");
+  rmSync(r.dir, { recursive: true });
+});
