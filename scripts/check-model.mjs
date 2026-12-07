@@ -11,6 +11,9 @@ export function checkModel(path, doc) {
   if (!file.endsWith(".workflow.json")) {
     return [`${file}: the file name must end in .workflow.json`];
   }
+  if (doc === null || typeof doc !== "object" || Array.isArray(doc)) {
+    return [`${file}: the model must be a JSON object`];
+  }
   const name = file.slice(0, -".workflow.json".length);
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
     problems.push(`${file}: the name "${name}" must be lower case letters, digits and hyphens`);
@@ -35,7 +38,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try {
       doc = JSON.parse(readFileSync(path, "utf8"));
     } catch (e) {
-      console.error(`${path}: ${e.message}`);
+      console.error(`${path}: cannot read: ${e.message}`);
       failed = true;
       continue;
     }

@@ -10,7 +10,8 @@ is rendered from it and can be rebuilt at any time.
 <product repo>/flowchart/<name>.html            the rendered page
 ```
 
-- `<name>` is the product's short name in lower case, for example `rosa`.
+- `<name>` is the product's short name in lower-case letters, digits and
+  hyphens, for example `rosa`.
 - A repo with more than one product keeps one model per product in the same
   `flowchart/` folder.
 - Every change to the flowchart is a change to the model, so it shows up as a
@@ -24,6 +25,8 @@ adds no fields of its own. On top of Archify's schema, it requires:
 
 | Field | Rule |
 |---|---|
+| file name | `<name>.workflow.json`; `<name>` is lower-case letters, digits and hyphens |
+| whole file | one JSON object |
 | `schema_version` | `2` |
 | `diagram_type` | `"workflow"` |
 | `meta.output` | `"<name>.html"`, the same `<name>` as the file |

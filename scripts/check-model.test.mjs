@@ -28,3 +28,9 @@ test("a missing meta is reported, not thrown", () => {
   const problems = checkModel("rosa.workflow.json", { schema_version: 2, diagram_type: "workflow" });
   assert.deepEqual(problems, ['rosa.workflow.json: meta.output must be "rosa.html"']);
 });
+
+test("a model that is not a JSON object is reported, not thrown", () => {
+  for (const doc of [null, [], 3, "x"]) {
+    assert.deepEqual(checkModel("rosa.workflow.json", doc), ["rosa.workflow.json: the model must be a JSON object"]);
+  }
+});
