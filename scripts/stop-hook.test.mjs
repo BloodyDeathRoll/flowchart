@@ -61,12 +61,39 @@ test("asks once per HEAD when a drawn file changed", () => {
 
 test("never blocks twice in a row, and can be switched off", () => {
   const r = repo();
-  r.commit("run.sh", "a\nb2\nc\n");
-  assert.equal(decide({ cwd: r.dir, stop_hook_active: true }), null);
-  process.env.FLOWCHART_HOOK = "off";
-  assert.equal(decide({ cwd: r.dir }), null);
-  delete process.env.FLOWCHART_HOOK;
-  rmSync(r.dir, { recursive: true });
+  try {
+    r.commit("run.sh", "a\nb2\nc\n");
+    assert.equal(decide({ cwd: r.dir, stop_hook_active: true }), null);
+    process.env.FLOWCHART_HOOK = "off";
+    assert.equal(decide({ cwd: r.dir }), null);
+  } finally {
+    delete process.env.FLOWCHART_HOOK;
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("quiet in a repo with a flowchart folder but no commit yet", () => {
+  const dir = mkdtempSync(join(tmpdir(), "empty-"));
+  try {
+    execFileSync("git", ["-C", dir, "init", "-q"]);
+    mkdirSync(join(dir, "flowchart"));
+    assert.equal(decide({ cwd: dir }), null);
+    assert.equal(spawnSync("node", [HOOK], { input: JSON.stringify({ cwd: dir }), encoding: "utf8" }).status, 0);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("a HEAD already checked is not diffed again; a drawn change on a later HEAD asks", () => {
+  const r = repo();
+  try {
+    r.commit("other.txt", "y\n");
+    assert.equal(decide({ cwd: r.dir }), null); // checked: nothing drawn changed
+    r.commit("run.sh", "a\nb2\nc\n");
+    assert.notEqual(decide({ cwd: r.dir }), null);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
 });
 
 test("the command prints a block decision as JSON, and nothing otherwise", () => {
