@@ -16,6 +16,16 @@ it then updates the flowchart with every code change.
   Flowchart renders through it and does not bundle a copy.
 - Node.js 18 or later (for Archify's renderer)
 
+## Development
+
+CI validates the plugin manifest and renders every model in `examples/`
+with Archify, checking each cited source line against its pinned commit.
+Run the same check locally (needs Node.js, git, and an Archify v3.3.5 checkout, as in CI):
+
+```sh
+scripts/check-examples.sh <path to archify skill> out
+```
+
 ## License
 
 MIT. Archify is a separate project under Apache-2.0.
