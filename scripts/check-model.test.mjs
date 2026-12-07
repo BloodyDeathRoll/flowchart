@@ -109,3 +109,26 @@ test("exactly four rules cards", () => {
   doc.cards = cards.slice(0, 3);
   assert.deepEqual(checkContent("m", doc), ["m: needs exactly 4 rules cards"]);
 });
+
+test("null entries in lanes, nodes and edges are skipped, not thrown", () => {
+  const doc = fromCode();
+  doc.lanes.push(null);
+  doc.nodes.push(null);
+  doc.edges.push(null);
+  assert.deepEqual(checkContent("m", doc), []);
+});
+
+test("repository: null counts as a model from a plan", () => {
+  const doc = fromCode();
+  doc.meta = { output: "rosa.html", repository: null };
+  for (const n of doc.nodes) delete n.sources;
+  assert.match(checkContent("m", doc)[0], /needs meta\.subtitle/);
+});
+
+test("missing cards or five cards fail the four-cards rule", () => {
+  for (const c of [undefined, [...cards, cards[0]]]) {
+    const doc = fromCode();
+    doc.cards = c;
+    assert.deepEqual(checkContent("m", doc), ["m: needs exactly 4 rules cards"]);
+  }
+});

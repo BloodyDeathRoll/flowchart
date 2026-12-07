@@ -51,9 +51,10 @@ One per exception state the code actually has (`Skipped · exit 3`,
 `Needs input`, `Manual handoff`). Not one per thing that could go wrong.
 
 - Failure nodes live in a lane with `variant: "exception"`, directly under the
-  row of the station they come from, in the same column. **(lane checked)**
-- Every failure node has at least one incoming edge with `role: "error"`, and
-  every `error` edge ends in an exception lane. **(checked)**
+  row of the station they come from, in the same column.
+- Every node in an exception lane has at least one incoming edge with
+  `role: "error"`, and every `error` edge ends in an exception lane.
+  **(checked)**
 - `label` names the state, `sublabel` what happens next (`admin alert, old data
   serves`), `tag` the mechanism (`exit code`, `trap on_fail`, `state machine`).
 

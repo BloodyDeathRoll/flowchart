@@ -30,12 +30,14 @@ export function checkModel(path, doc) {
 // The checked rules in references/content-rules.md.
 export function checkContent(file, doc) {
   const problems = [];
-  const nodes = Array.isArray(doc.nodes) ? doc.nodes : [];
-  const edges = Array.isArray(doc.edges) ? doc.edges : [];
-  const lanes = Array.isArray(doc.lanes) ? doc.lanes : [];
+  // Malformed entries are Archify's schema errors; skip them here instead of throwing.
+  const objects = (xs) => (Array.isArray(xs) ? xs.filter((x) => x !== null && typeof x === "object") : []);
+  const nodes = objects(doc.nodes);
+  const edges = objects(doc.edges);
+  const lanes = objects(doc.lanes);
   const exceptionLanes = new Set(lanes.filter((l) => l.variant === "exception").map((l) => l.id));
   const laneOf = new Map(nodes.map((n) => [n.id, n.lane]));
-  const fromCode = doc.meta?.repository !== undefined;
+  const fromCode = Boolean(doc.meta?.repository);
 
   if (!fromCode && !doc.meta?.subtitle) {
     problems.push(`${file}: a model from a plan needs meta.subtitle saying nothing is built yet and naming the plan`);
