@@ -49,3 +49,16 @@ node scripts/check-model.mjs flowchart/<name>.workflow.json
 It checks the rules in the table above and the rules marked **(checked)** in
 [`content-rules.md`](content-rules.md). Archify's own validator checks the
 schema, the layout and the cited sources when the model is rendered.
+
+## Render
+
+```sh
+scripts/render.sh flowchart/<name>.workflow.json
+```
+
+Runs the check above, then renders `flowchart/<name>.html` with Archify at
+`standard` quality and runs Archify's artifact check on the page. A model
+traced from code is checked against the git repo it sits in, so commit the
+code you cite first. It needs Archify 3.3.5 or later, found in `$ARCHIFY_DIR`,
+`.claude/skills/archify` (relative to where you run it) or
+`~/.claude/skills/archify`.
