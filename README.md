@@ -16,8 +16,9 @@ citation against the pinned commit when it renders the page.
 ## Install
 
 1. **Node.js 18 or later and git.**
-2. **Archify 3.3.5 or later**, as a Claude Code skill. Archify's own installer
-   puts it in `~/.claude/skills/archify`, where Flowchart looks for it:
+2. **Archify 3.3.5 or later** (tested with 3.3.5), as a Claude Code skill.
+   Archify's own installer puts it in `~/.claude/skills/archify`, where
+   Flowchart looks for it:
 
    ```sh
    npx -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
