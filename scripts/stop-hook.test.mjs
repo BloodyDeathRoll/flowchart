@@ -108,16 +108,27 @@ test("the command prints a block decision as JSON, and nothing otherwise", () =>
   rmSync(r.dir, { recursive: true });
 });
 
-test("a model that cannot be checked leaves the HEAD unchecked, so the next turn retries", () => {
+test("a corrupt model does not silence a valid model that is behind", () => {
   const r = repo();
   try {
-    writeFileSync(join(r.dir, "flowchart", "broken.workflow.json"), "{ not json");
-    r.commit("other.txt", "y\n");
-    assert.equal(decide({ cwd: r.dir }), null);
-    assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), false); // not recorded
-    rmSync(join(r.dir, "flowchart", "broken.workflow.json"));
+    writeFileSync(join(r.dir, "flowchart", "broken.workflow.json"), "<<<<<<< conflict");
     r.commit("run.sh", "a\nb2\nc\n");
-    assert.notEqual(decide({ cwd: r.dir }), null);
+    assert.match(decide({ cwd: r.dir }), /demo\.workflow\.json/);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("a git error with nothing else to ask leaves the HEAD unrecorded, so the next turn retries", () => {
+  const r = repo();
+  try {
+    r.commit("other.txt", "y\n");
+    const failing = () => {
+      throw new Error("git: transient failure");
+    };
+    assert.equal(decide({ cwd: r.dir }, failing), null);
+    assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), false); // retried next turn
+    assert.equal(decide({ cwd: r.dir }), null); // the next turn checks, finds nothing drawn changed
     assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), true);
   } finally {
     rmSync(r.dir, { recursive: true });

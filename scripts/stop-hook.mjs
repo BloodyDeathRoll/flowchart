@@ -13,7 +13,8 @@ import { changes } from "./changes.mjs";
 const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 // Returns the reason to keep Claude working, or null to let it stop.
-export function decide({ cwd, stop_hook_active: active }) {
+// `check` is changes.mjs's changes(); tests pass a stand-in.
+export function decide({ cwd, stop_hook_active: active }, check = changes) {
   if (active || process.env.FLOWCHART_HOOK === "off" || !cwd) return null;
   let root, head, state;
   try {
@@ -33,11 +34,16 @@ export function decide({ cwd, stop_hook_active: active }) {
   let failed = false;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".workflow.json")).sort()) {
     const path = join(dir, file);
-    let r;
+    let doc, r;
     try {
-      r = changes(path, JSON.parse(readFileSync(path, "utf8")));
+      doc = JSON.parse(readFileSync(path, "utf8"));
     } catch {
-      failed = true; // unreadable model or a git error: skip it, and check this HEAD again next turn
+      continue; // an unreadable model is the render check's job; it must not silence the others
+    }
+    try {
+      r = check(path, doc);
+    } catch {
+      failed = true; // a git error, perhaps transient: this model is checked again next turn
       continue;
     }
     const drawn = r.citedChanged ?? [];
@@ -45,14 +51,13 @@ export function decide({ cwd, stop_hook_active: active }) {
       behind.push(`flowchart/${file} (${drawn.slice(0, 5).join(", ")}${drawn.length > 5 ? ", ..." : ""})`);
     }
   }
-  if (!failed) {
-    try {
-      writeFileSync(state, head + "\n");
-    } catch {
-      return null; // without a record of this ask it would repeat every turn
-    }
-  } else if (behind.length > 0) {
-    return null; // asking without a record would repeat every turn; retry next turn
+  // With nothing to ask and a failed check, leave this HEAD unrecorded so the
+  // next turn retries. Otherwise record it: an ask must never repeat each turn.
+  if (behind.length === 0 && failed) return null;
+  try {
+    writeFileSync(state, head + "\n");
+  } catch {
+    return null;
   }
   if (behind.length === 0) return null;
   return (
