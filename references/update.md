@@ -30,14 +30,17 @@ that no box cites; `otherTotal` counts them all and `otherDirs` counts them by f
 |---|---|---|
 | `same` | the cited line is unchanged | nothing to do |
 | `moved` | the cited line is unchanged but its number shifted | `--apply` |
+| `renamed` | the cited file was renamed (`newPath`) and the cited line is unchanged; for a whole-file citation, the file is unchanged too | `--apply` |
 | `changed` | the cited line itself was edited or removed | the update skill |
-| `gone` | the cited file was deleted | the update skill |
+| `gone` | the cited file was deleted, and git found no rename | the update skill |
 | `file-changed` | the source cites a whole file and that file changed | the update skill |
 
 A `changed` or `gone` source carries `was`: the cited line's text at the
-pinned commit.
+pinned commit. A source in a renamed file carries `newPath`, also when it is
+`changed` or `file-changed`.
 
-`--apply` writes the shifted line numbers, pins the model to `HEAD`, and adds
+`--apply` writes the shifted line numbers and renamed paths, pins the model
+to `HEAD`, and adds
 `review`: the boxes that still need a person or the update skill. It leaves
 `changed` and `gone` sources as they were, so their old line stays visible
 until the box is reviewed.
@@ -46,7 +49,8 @@ until the box is reviewed.
 
 Read the cited file at `HEAD`. Then, for the box:
 
-- **Same job, new lines:** cite the lines that show it now.
+- **Same job, new lines:** cite the lines that show it now, in `newPath` if
+  the file was renamed.
 - **Same job, new mechanism or number:** update `sublabel`, `tag` or
   `explanation` and cite the new lines.
 - **Gone from the code:** remove the box and its edges, or re-cite it where

@@ -72,14 +72,28 @@ export function changes(modelPath, doc) {
   if (ancestor(to, from)) return { status: "ahead", from, to, ...none };
   const status = ancestor(from, to) ? "behind" : "diverged";
 
-  const changed = new Map(); // path -> status letter
-  // -z: paths unquoted, so non-ASCII names match the model's cited paths
-  const fields = git(cwd, "diff", "-z", "--no-ext-diff", "--name-status", "--no-renames", from, to).split("\0");
-  for (let i = 0; i + 1 < fields.length; i += 2) changed.set(fields[i + 1], fields[i][0]);
+  const changed = new Map(); // old path -> status letter
+  const renamedTo = new Map(); // old path -> new path
+  const pure = new Set(); // old paths renamed with no content change (R100)
+  // -z: paths unquoted, so non-ASCII names match the model's cited paths.
+  // -M: a renamed file is one R row (old, new), not a delete plus an add.
+  const fields = git(cwd, "diff", "-z", "--no-ext-diff", "--name-status", "-M", from, to).split("\0");
+  for (let i = 0; i + 1 < fields.length; ) {
+    const st = fields[i][0];
+    changed.set(fields[i + 1], st);
+    if (st === "R") {
+      renamedTo.set(fields[i + 1], fields[i + 2]);
+      if (fields[i] === "R100") pure.add(fields[i + 1]);
+      // the new name did not exist at the pin: a box citing it is a bad citation
+      if (!changed.has(fields[i + 2])) changed.set(fields[i + 2], "A");
+    }
+    i += st === "R" || st === "C" ? 3 : 2;
+  }
   const hunks = new Map();
   const hunksOf = (path) => {
     if (!hunks.has(path)) {
-      hunks.set(path, parseHunks(git(cwd, "diff", "-U0", "--no-ext-diff", "--no-color", from, to, "--", path)));
+      const paths = renamedTo.has(path) ? [path, renamedTo.get(path)] : [path];
+      hunks.set(path, parseHunks(git(cwd, "diff", "-U0", "-M", "--no-ext-diff", "--no-color", from, to, "--", ...paths)));
     }
     return hunks.get(path);
   };
@@ -108,16 +122,26 @@ export function changes(modelPath, doc) {
       if (st === "D") return { ...s, state: "gone", was: was(s.path, s.line) };
       // added since the pin: the old citation pointed at nothing
       if (st === "A") return { ...s, state: "changed" };
-      if (s.line === undefined) return { ...s, state: "file-changed" };
+      const newPath = renamedTo.get(s.path);
+      const rename = newPath === undefined ? {} : { newPath };
+      if (s.line === undefined) {
+        // a whole-file citation follows a pure rename only; an edited file needs review
+        return { ...s, ...rename, state: pure.has(s.path) ? "renamed" : "file-changed" };
+      }
       const m = mapLine(s.line, hunksOf(s.path));
       const end = s.end_line === undefined ? undefined : mapLine(s.end_line, hunksOf(s.path));
-      if (m.changed || end?.changed) return { ...s, state: "changed", was: was(s.path, s.line) };
-      const state = m.line === s.line && end?.line === s.end_line ? "same" : "moved";
-      return { ...s, newLine: m.line, ...(end ? { newEndLine: end.line } : {}), state };
+      if (m.changed || end?.changed) return { ...s, ...rename, state: "changed", was: was(s.path, s.line) };
+      const moved = m.line === s.line && end?.line === s.end_line ? "same" : "moved";
+      const state = newPath === undefined ? moved : "renamed";
+      return { ...s, ...rename, newLine: m.line, ...(end ? { newEndLine: end.line } : {}), state };
     });
     if (sources.some((s) => s.state !== "same")) nodes.push({ id: n.id, label: n.label, sources });
   }
-  const all = [...changed.keys()].filter((p) => !cited.has(p));
+  // A cited file's new name is not news: the box follows it.
+  const followed = new Set([...cited].map((p) => renamedTo.get(p)).filter(Boolean));
+  const all = [...new Set([...changed.keys()].map((p) => renamedTo.get(p) ?? p))].filter(
+    (p) => !cited.has(p) && !followed.has(p),
+  );
   // Large commits (data refreshes) can touch thousands of files: list the
   // first OTHER_MAX and count the rest by folder.
   const otherDirs = {};
@@ -131,8 +155,9 @@ export function changes(modelPath, doc) {
   return { status, from, to, nodes, citedChanged, other: all.slice(0, OTHER_MAX), otherTotal: all.length, otherDirs };
 }
 
-// Rewrites moved lines and pins the model to `to`. Changed and gone sources
-// keep their old line for the reviewer. Returns the boxes to review.
+// Rewrites moved lines and renamed paths and pins the model to `to`. Changed
+// and gone sources keep their old citation for the reviewer. Returns the
+// boxes to review.
 export function apply(doc, result) {
   const byId = new Map(result.nodes.map((n) => [n.id, n]));
   for (const n of doc.nodes ?? []) {
@@ -140,12 +165,17 @@ export function apply(doc, result) {
     if (!r) continue;
     n.sources = n.sources.map((s, i) => {
       const m = r.sources[i];
-      if (m.state !== "moved") return s;
-      return { ...s, line: m.newLine, ...(m.newEndLine === undefined ? {} : { end_line: m.newEndLine }) };
+      if (m.state !== "moved" && m.state !== "renamed") return s;
+      return {
+        ...s,
+        ...(m.newPath === undefined ? {} : { path: m.newPath }),
+        ...(m.newLine === undefined ? {} : { line: m.newLine }),
+        ...(m.newEndLine === undefined ? {} : { end_line: m.newEndLine }),
+      };
     });
   }
   doc.meta.repository.revision = result.to;
-  return result.nodes.filter((n) => n.sources.some((s) => s.state !== "same" && s.state !== "moved"));
+  return result.nodes.filter((n) => n.sources.some((s) => !["same", "moved", "renamed"].includes(s.state)));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

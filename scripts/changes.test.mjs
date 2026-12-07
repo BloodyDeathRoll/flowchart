@@ -185,3 +185,50 @@ test("a citation of a file missing at the pin does not throw", () => {
   assert.equal(g.sources[0].was, undefined);
   rmSync(r.dir, { recursive: true });
 });
+
+test("a renamed cited file is followed; a line changed in it is flagged with the new path", () => {
+  const r = repo();
+  r.doc.nodes[1].sources = [{ path: "run.sh", line: 2 }];
+  mkdirSync(join(r.dir, "bin"));
+  r.g("mv", "run.sh", "bin/run.sh");
+  // one line added on top, line 2 edited; still similar enough to be a rename
+  const run = ["#!/bin/sh", "run 1", "run 2 edited", ...Array.from({ length: 8 }, (_, i) => `run ${i + 3}`)];
+  writeFileSync(join(r.dir, "bin", "run.sh"), run.join("\n") + "\n");
+  r.g("add", "-A");
+  r.g("commit", "-qm", "rename");
+  const result = changes(r.model, r.doc);
+  const byId = Object.fromEntries(result.nodes.map((n) => [n.id, n.sources[0]]));
+  assert.deepEqual([byId.a.state, byId.a.newPath, byId.a.newLine], ["renamed", "bin/run.sh", 9]);
+  assert.deepEqual([byId.b.state, byId.b.newPath, byId.b.was], ["changed", "bin/run.sh", "run 2"]);
+  assert.deepEqual(result.other, []); // bin/run.sh is the cited file's new name, not news
+  const review = apply(r.doc, result);
+  assert.deepEqual(r.doc.nodes[0].sources[0], { path: "bin/run.sh", line: 9 });
+  assert.deepEqual(r.doc.nodes[1].sources[0], { path: "run.sh", line: 2 }); // left for review
+  assert.deepEqual(review.map((n) => n.id), ["b"]);
+  rmSync(r.dir, { recursive: true });
+});
+
+test("a whole-file citation follows a pure rename, and is reviewed after an edited one", () => {
+  const r = repo();
+  r.doc.nodes[2].sources = [{ path: "lib.sh" }];
+  r.doc.nodes.push({ id: "e", label: "E", sources: [{ path: "gone.sh" }] });
+  r.g("mv", "lib.sh", "lib2.sh"); // pure rename
+  r.g("mv", "gone.sh", "gone2.sh"); // rename plus an edit
+  writeFileSync(join(r.dir, "gone2.sh"), "gone 1\ngone 2\ngone 3\ngone 4\n");
+  r.g("add", "-A");
+  r.g("commit", "-qm", "renames");
+  const byId = Object.fromEntries(changes(r.model, r.doc).nodes.map((n) => [n.id, n.sources[0]]));
+  assert.deepEqual([byId.c.state, byId.c.newPath], ["renamed", "lib2.sh"]);
+  assert.deepEqual([byId.e.state, byId.e.newPath], ["file-changed", "gone2.sh"]);
+  rmSync(r.dir, { recursive: true });
+});
+
+test("citing a rename's new name, which did not exist at the pin, is flagged", () => {
+  const r = repo();
+  r.doc.nodes[2].sources = [{ path: "lib2.sh", line: 1 }];
+  r.g("mv", "lib.sh", "lib2.sh");
+  r.g("commit", "-qm", "rename");
+  const c = changes(r.model, r.doc).nodes.find((n) => n.id === "c");
+  assert.equal(c.sources[0].state, "changed");
+  rmSync(r.dir, { recursive: true });
+});
