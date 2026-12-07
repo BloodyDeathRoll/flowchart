@@ -99,7 +99,7 @@ milestone.
 |---|---|
 | P4-1 | Docs and examples: install, `init`, `adopt`, hook, one example product |
 | P4-2 | Publish: plugin marketplace entry and a tagged release |
-| P4-3 | Turn on and off per project: the plugin runs only in projects where it is turned on (project-scope install, `disable` / `enable`) |
+| P4-3 | Turn on and off per project: installed once per user and off by default; `enable` / `disable` at project scope turns it on and off in one project |
 
 ## 5. Later
 
