@@ -22,7 +22,7 @@
   },
   {
    "id": "drop_cycle",
-   "label": "Dropped",
+   "label": "Dropped · cycle",
    "variant": "exception"
   },
   {
@@ -31,7 +31,7 @@
   },
   {
    "id": "drop_run",
-   "label": "Dropped",
+   "label": "Dropped · run",
    "variant": "exception"
   },
   {
@@ -40,7 +40,7 @@
   },
   {
    "id": "drop_ship",
-   "label": "Dropped",
+   "label": "Dropped · publish",
    "variant": "exception"
   }
  ],
@@ -82,6 +82,10 @@
     {
      "path": "deploy/oracle/publish.sh",
      "line": 26
+    },
+    {
+     "path": "deploy/oracle/README.md",
+     "line": 13
     }
    ],
    "icon": "clock",
