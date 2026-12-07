@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 
 export const OTHER_MAX = 50;
 
-const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
+// Large commits (thousands of data files) outgrow execFileSync's 1 MB default.
+const git = (cwd, ...args) =>
+  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 
 // Hunks of `git diff -U0` as [oldStart, oldCount, newStart, newCount].
 export function parseHunks(diff) {
@@ -61,8 +63,9 @@ export function changes(modelPath, doc) {
     try {
       git(cwd, "merge-base", "--is-ancestor", a, b);
       return true;
-    } catch {
-      return false;
+    } catch (e) {
+      if (e.status === 1) return false; // 1 means "not an ancestor"; anything else is a real error
+      throw e;
     }
   };
   // The model describes newer code than the checkout: leave it alone.
