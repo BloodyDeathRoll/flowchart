@@ -1,0 +1,574 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "rosa — forecast publish cycle",
+  "subtitle": "Traced from deploy/oracle/publish.sh and pipeline/src/rosa_pipeline/cli.py at afe8b59. Evidence steps after the cycle (station wind, altimeter, SWAN) are left out.",
+  "output": "rosa.html",
+  "repository": {
+   "url": "https://github.com/BloodyDeathRoll/rosa",
+   "provider": "github",
+   "revision": "afe8b593a8639373425561b60bf9342a3b16683c"
+  }
+ },
+ "lanes": [
+  {
+   "id": "human",
+   "label": "Human"
+  },
+  {
+   "id": "cycle",
+   "label": "rosa-arm · publish.sh"
+  },
+  {
+   "id": "drop_cycle",
+   "label": "Dropped",
+   "variant": "exception"
+  },
+  {
+   "id": "run",
+   "label": "rosa-pipeline run --all"
+  },
+  {
+   "id": "drop_run",
+   "label": "Dropped",
+   "variant": "exception"
+  },
+  {
+   "id": "ship",
+   "label": "Publish and measure"
+  },
+  {
+   "id": "drop_ship",
+   "label": "Dropped",
+   "variant": "exception"
+  }
+ ],
+ "phases": [],
+ "groups": [],
+ "mainPath": [
+  "cron",
+  "pull",
+  "cams",
+  "archive"
+ ],
+ "nodes": [
+  {
+   "id": "gate",
+   "lane": "human",
+   "col": 1,
+   "type": "security",
+   "label": "◆ Gate · commit to main",
+   "tag": "human",
+   "sublabel": "pre-push ruff lint",
+   "sources": [
+    {
+     "path": ".githooks/pre-push",
+     "line": 10
+    }
+   ],
+   "icon": "person",
+   "explanation": "A person commits straight to main. The pre-push hook refuses a push that fails ruff. publish.sh picks the code up at the next cycle's git pull."
+  },
+  {
+   "id": "cron",
+   "lane": "cycle",
+   "col": 0,
+   "type": "backend",
+   "label": "cron · flock",
+   "tag": "bash · publish.sh",
+   "sublabel": "02:20/08:20/14:20/20:20Z",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 26
+    }
+   ],
+   "icon": "clock",
+   "explanation": "Runs 4x/day on rosa-arm. flock -n: a second cycle exits 0 if one already holds the lock."
+  },
+  {
+   "id": "pull",
+   "lane": "cycle",
+   "col": 1,
+   "type": "backend",
+   "label": "git pull --ff-only",
+   "tag": "bash · publish.sh",
+   "sublabel": "resets data/spots first",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 121
+    }
+   ]
+  },
+  {
+   "id": "cams",
+   "lane": "cycle",
+   "col": 2,
+   "type": "external",
+   "label": "cam-scan verify --apply",
+   "tag": "python · scan.py · no LLM",
+   "sublabel": "swaps dead ids only",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 145
+    }
+   ]
+  },
+  {
+   "id": "archive",
+   "lane": "cycle",
+   "col": 3,
+   "type": "database",
+   "label": "archive --stations skip",
+   "tag": "python · cli.py · no LLM",
+   "sublabel": "buoy archive, non-fatal",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 162
+    }
+   ]
+  },
+  {
+   "id": "quota",
+   "lane": "run",
+   "col": 5,
+   "type": "security",
+   "label": "quota guard",
+   "tag": "python · quota.py · no LLM",
+   "sublabel": "om arm only; blend books 0",
+   "sources": [
+    {
+     "path": "pipeline/src/rosa_pipeline/cli.py",
+     "line": 1080
+    }
+   ]
+  },
+  {
+   "id": "ecmwf",
+   "lane": "run",
+   "col": 4,
+   "type": "external",
+   "label": "ECMWF spectral member",
+   "tag": "python · ecmwf.py · no LLM",
+   "sublabel": "outage never sinks the run",
+   "sources": [
+    {
+     "path": "pipeline/src/rosa_pipeline/cli.py",
+     "line": 1095
+    }
+   ]
+  },
+  {
+   "id": "blend",
+   "lane": "run",
+   "col": 3,
+   "type": "external",
+   "label": "blend fetch_many",
+   "tag": "python · blend.py · no LLM",
+   "sublabel": "GFS-Wave+ECMWF 50/50, weather self-hosted OM",
+   "sources": [
+    {
+     "path": "pipeline/src/rosa_pipeline/cli.py",
+     "line": 1128
+    },
+    {
+     "path": "pipeline/src/rosa_pipeline/blend.py",
+     "line": 1100
+    }
+   ]
+  },
+  {
+   "id": "score",
+   "lane": "run",
+   "col": 2,
+   "type": "backend",
+   "label": "extract → transform → score",
+   "tag": "python · _score_point · no LLM",
+   "sublabel": "per point, process pool",
+   "sources": [
+    {
+     "path": "pipeline/src/rosa_pipeline/cli.py",
+     "line": 865
+    }
+   ]
+  },
+  {
+   "id": "write",
+   "lane": "run",
+   "col": 1,
+   "type": "database",
+   "label": "write_spot_json",
+   "tag": "python · publish.py · no LLM",
+   "sublabel": "data/out/spots/{id}.json",
+   "sources": [
+    {
+     "path": "pipeline/src/rosa_pipeline/publish.py",
+     "line": 569
+    }
+   ]
+  },
+  {
+   "id": "deploy",
+   "lane": "ship",
+   "col": 1,
+   "type": "cloud",
+   "label": "vercel deploy --prebuilt",
+   "tag": "bash · publish.sh",
+   "sublabel": "rosa-data, max-age 300",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 239
+    }
+   ]
+  },
+  {
+   "id": "swellmap",
+   "lane": "ship",
+   "col": 0,
+   "type": "backend",
+   "label": "swellmap · best",
+   "tag": "python · cli.py · no LLM",
+   "sublabel": "best.json once a day; both non-fatal",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 214
+    },
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 220
+    }
+   ]
+  },
+  {
+   "id": "web",
+   "lane": "ship",
+   "col": 2,
+   "type": "frontend",
+   "label": "web redeploy",
+   "tag": "bash · npm run deploy",
+   "sublabel": "every cycle, prerenders forecast text",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 254
+    }
+   ]
+  },
+  {
+   "id": "notify",
+   "lane": "ship",
+   "col": 3,
+   "type": "messagebus",
+   "label": "notify",
+   "tag": "python · cli.py · no LLM",
+   "sublabel": "push to subscribers",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 264
+    }
+   ]
+  },
+  {
+   "id": "skill",
+   "lane": "ship",
+   "col": 4,
+   "type": "database",
+   "label": "verify --write-skill",
+   "tag": "python · verify.py · no LLM",
+   "sublabel": "skill.json = confidence ceilings",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 276
+    }
+   ]
+  },
+  {
+   "id": "ping",
+   "lane": "ship",
+   "col": 5,
+   "type": "external",
+   "label": "healthcheck ping",
+   "tag": "bash · curl",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 314
+    }
+   ]
+  },
+  {
+   "id": "d_quota",
+   "lane": "drop_run",
+   "col": 5,
+   "type": "security",
+   "label": "Skipped · exit 3",
+   "tag": "exit code",
+   "sublabel": "admin alert, old data serves",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 182
+    }
+   ],
+   "icon": "failure"
+  },
+  {
+   "id": "d_fail",
+   "lane": "drop_cycle",
+   "col": 0,
+   "type": "security",
+   "label": "Failed · ERR trap",
+   "tag": "trap on_fail",
+   "sublabel": "admin alert + healthcheck /fail",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 35
+    }
+   ],
+   "icon": "failure"
+  },
+  {
+   "id": "d_partial",
+   "lane": "drop_run",
+   "col": 2,
+   "type": "security",
+   "label": "Partial · exit 4",
+   "tag": "exit code",
+   "sublabel": "failed spots keep old payload",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 194
+    },
+    {
+     "path": "pipeline/src/rosa_pipeline/cli.py",
+     "line": 1432
+    }
+   ],
+   "icon": "failure"
+  },
+  {
+   "id": "d_om",
+   "lane": "drop_run",
+   "col": 3,
+   "type": "security",
+   "label": "OM fell back to public API",
+   "tag": "log grep",
+   "sublabel": "admin alert",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 291
+    }
+   ],
+   "icon": "failure"
+  },
+  {
+   "id": "d_web",
+   "lane": "drop_ship",
+   "col": 2,
+   "type": "security",
+   "label": "Web redeploy failed",
+   "tag": "exit code",
+   "sublabel": "live site keeps previous build",
+   "sources": [
+    {
+     "path": "deploy/oracle/publish.sh",
+     "line": 256
+    }
+   ],
+   "icon": "failure"
+  },
+  {
+   "id": "d_stale",
+   "lane": "drop_ship",
+   "col": 1,
+   "type": "security",
+   "label": "Watchdog · last deploy > 8 h",
+   "tag": "python · freshness-watch.py",
+   "sublabel": "CDN Last-Modified, rosa-backup hourly :17",
+   "sources": [
+    {
+     "path": "deploy/backup/freshness-watch.py",
+     "line": 35
+    },
+    {
+     "path": "deploy/backup/freshness-watch.py",
+     "line": 133
+    }
+   ],
+   "icon": "failure"
+  }
+ ],
+ "edges": [
+  {
+   "from": "gate",
+   "to": "pull",
+   "label": "main",
+   "role": "branch"
+  },
+  {
+   "from": "cron",
+   "to": "pull",
+   "label": "lock held",
+   "role": "main"
+  },
+  {
+   "from": "pull",
+   "to": "cams",
+   "role": "main"
+  },
+  {
+   "from": "cams",
+   "to": "archive",
+   "role": "main"
+  },
+  {
+   "from": "archive",
+   "to": "quota",
+   "label": "run --all",
+   "role": "main"
+  },
+  {
+   "from": "quota",
+   "to": "ecmwf",
+   "label": "units ok",
+   "role": "main"
+  },
+  {
+   "from": "ecmwf",
+   "to": "blend",
+   "label": "spectral series",
+   "role": "main"
+  },
+  {
+   "from": "blend",
+   "to": "score",
+   "label": "raw series",
+   "role": "main"
+  },
+  {
+   "from": "score",
+   "to": "write",
+   "label": "payload",
+   "role": "main"
+  },
+  {
+   "from": "write",
+   "to": "swellmap",
+   "label": "data/out",
+   "role": "main"
+  },
+  {
+   "from": "swellmap",
+   "to": "deploy",
+   "role": "main"
+  },
+  {
+   "from": "deploy",
+   "to": "web",
+   "label": "rosa-data live",
+   "role": "main"
+  },
+  {
+   "from": "web",
+   "to": "notify",
+   "role": "main"
+  },
+  {
+   "from": "notify",
+   "to": "skill",
+   "role": "main"
+  },
+  {
+   "from": "skill",
+   "to": "ping",
+   "role": "main"
+  },
+  {
+   "from": "skill",
+   "to": "quota",
+   "label": "skill.json",
+   "role": "return"
+  },
+  {
+   "from": "quota",
+   "to": "d_quota",
+   "label": "exit 3",
+   "role": "error"
+  },
+  {
+   "from": "score",
+   "to": "d_partial",
+   "label": "exit 4",
+   "role": "error"
+  },
+  {
+   "from": "blend",
+   "to": "d_om",
+   "label": "self-hosted failed",
+   "role": "error"
+  },
+  {
+   "from": "web",
+   "to": "d_web",
+   "label": "npm fails",
+   "role": "error"
+  },
+  {
+   "from": "deploy",
+   "to": "d_stale",
+   "label": "no fresh deploy",
+   "role": "error"
+  },
+  {
+   "from": "cron",
+   "to": "d_fail",
+   "label": "any step",
+   "role": "error"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Stale beats empty",
+   "items": [
+    "Every failure path keeps the last good payload serving.",
+    "A run with 0 spots published exits 1 and never empties the index."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "One cycle at a time",
+   "items": [
+    "flock -n on ~/.rosa-publish.lock.",
+    "A second cron start logs 'skipped' and exits 0."
+   ]
+  },
+  {
+   "dot": "violet",
+   "title": "No LLM in the cycle",
+   "items": [
+    "Every station is bash or Python.",
+    "Humans change behaviour only by committing to main."
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Alerts go to admin only",
+   "items": [
+    "Crash, quota, partial and fallback alerts use the admin push snapshot.",
+    "Never the public subscriber list."
+   ]
+  }
+ ]
+}
