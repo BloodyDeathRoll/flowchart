@@ -14,6 +14,9 @@ shopt -s globstar nullglob
 files=(examples/**/*.workflow.json)
 [ ${#files[@]} -gt 0 ] || { echo "no example models in examples/" >&2; exit 1; }
 
+HERE=$(dirname "$0")
+node "$HERE/check-model.mjs" "${files[@]}"
+
 for f in "${files[@]}"; do
   info=$(node -e '
     const m = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).meta.repository || {};
