@@ -12,8 +12,7 @@ date as you change the code.** It is a plugin for Claude Code.
 ## Install
 
 You need [Claude Code](https://claude.com/claude-code) 2.1.292 or newer
-installed first.
-Then follow the steps for your system.
+installed first. Then follow the steps for your system.
 
 ### Windows
 
@@ -57,7 +56,8 @@ claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope 
 ```
 
 The last line turns Flowchart on for that one project. Repeat it in every
-project you want a diagram for.
+project you want a diagram for. Everyone working on the project follows
+these steps once on their own computer.
 
 ## Use
 
