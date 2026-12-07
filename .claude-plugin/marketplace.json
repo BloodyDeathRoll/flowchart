@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "flowchart",
+  "description": "A living flowchart of a product, kept current with the code.",
+  "owner": {
+    "name": "BloodyDeathRoll",
+    "url": "https://github.com/BloodyDeathRoll"
+  },
+  "plugins": [
+    {
+      "name": "flowchart",
+      "description": "Keeps a living flowchart of a product: starts from a plan or an existing codebase, then updates it with every code change. Renders with Archify.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

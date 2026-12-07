@@ -25,12 +25,15 @@ citation against the pinned commit when it renders the page.
    ```
 
    Flowchart also looks in `.claude/skills/archify` and in `$ARCHIFY_DIR`.
-3. **The plugin.** Clone this repo and start Claude Code with it:
+3. **The plugin**, from this repo's marketplace (Claude Code 2.1.275 or later):
 
-   ```sh
-   git clone https://github.com/BloodyDeathRoll/flowchart.git
-   claude --plugin-dir ./flowchart
+   ```text
+   /plugin install flowchart --marketplace BloodyDeathRoll/flowchart
    ```
+
+   Or from a shell: `claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart`.
+   To work on the plugin itself, clone this repo and run
+   `claude --plugin-dir ./flowchart`.
 
 ## Use
 
