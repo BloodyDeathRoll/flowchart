@@ -1,0 +1,86 @@
+# Content rules
+
+How to fill a model so the flowchart shows **how the product actually runs**:
+what feeds it, what it does in what order, who decides, what it emits, and
+what happens when it fails. Carried over from the `workflow-graph` skill and
+mapped onto Archify's workflow fields.
+
+`scripts/check-model.mjs` enforces the rules marked **(checked)**. The rest
+need judgement.
+
+## The one rule
+
+**Every box must be traceable to a file you read.** People trust and act on this
+diagram.
+
+- From code: every node has `sources` (file and line, up to 3). Archify checks
+  each cited line against the pinned commit. **(checked)**
+- From a plan: no `meta.repository`, no `sources`, and `meta.subtitle` says
+  that nothing is built yet and names the plan file. **(checked)**
+- If you cannot find something, leave it out and say so in `meta.subtitle`.
+- Numbers (caps, thresholds, windows, schedules) come from the file that sets
+  them, not from prose about it. A README is a hypothesis; the config is the
+  fact. Cite the file that holds the number.
+
+## Boxes
+
+- **A box is a noun with a job.** `label` is the component name from the code
+  or plan (`publish.sh`, `quota guard`, `write_spot_json`), not a category.
+- **`sublabel` says the mechanism or the number** in one short line:
+  `rosa-data, max-age 300` beats `deploys data`.
+- **Name the guarantee** when there is one: idempotent, never auto-publishes,
+  non-fatal, max 2 rounds.
+- **Longer text goes in `explanation`** (up to 1200 characters). It shows when
+  the box is focused, not on the canvas.
+- **Runtime pill:** every node has a `tag` naming what runs it: the prompt,
+  script or skill, never the role. `claude -p · /ig-plan`,
+  `python · score.py · no LLM`, `bash · publish.sh`. **(checked)**
+
+## Gates
+
+One per real human decision, including recurring manual rounds.
+
+- `label` starts with `◆ Gate · `, followed by the decision. **(checked)**
+- `tag` is `human`, and `icon` is `person`. **(checked)**
+- Put gates in their own lane (for example `Human`) so they read apart from
+  the stations.
+
+## Failures
+
+One per exception state the code actually has (`Skipped · exit 3`,
+`Needs input`, `Manual handoff`). Not one per thing that could go wrong.
+
+- Failure nodes live in a lane with `variant: "exception"`, directly under the
+  row of the station they come from, in the same column. **(lane checked)**
+- Every failure node has at least one incoming edge with `role: "error"`, and
+  every `error` edge ends in an exception lane. **(checked)**
+- `label` names the state, `sublabel` what happens next (`admin alert, old data
+  serves`), `tag` the mechanism (`exit code`, `trap on_fail`, `state machine`).
+
+## Arrows
+
+- **The label is the artefact or verdict that travels**: `skill.json`,
+  `exit 4`, `VERDICT: APPROVED`, `webhooks`. Not a verb.
+- `role`: `main` for the happy path, `error` into a failure, `return` for the
+  loop back to an earlier station, `branch` for a side input such as a gate.
+
+## Shape
+
+- **Two-row loop** (default): row 1 left to right, row 2 right to left beneath
+  it, one `return` edge from the last station back to the planning station.
+  Use it for anything where the next run is smarter: scheduled runs, agent
+  loops, pipelines with feedback.
+- **One-way pipeline**: a single row when data flows one way.
+- A lane is a row with columns `0` to `5`. With more than about 12 stations,
+  fold steps into one box rather than adding a row.
+- `mainPath` lists row 1 only: Archify rejects a `mainPath` that moves right to
+  left.
+- Render with `meta.quality_profile` unset (`standard`). `showcase` rejects
+  the small sublabel text these boxes need.
+
+## Rules cards
+
+Exactly four `cards`, the guarantees people open the diagram to check: a
+short title and two `items` each. **(checked)** Cards carry no source links,
+so Archify does not check their claims: verify each one against the code
+before writing it.
