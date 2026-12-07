@@ -41,7 +41,9 @@ Read these two files in full. They are the contract for every model:
    the product has several flows of equal weight, ask which one to draw. If
    `flowchart/<name>.workflow.json` already exists, stop and ask the user:
    this skill starts a model, it does not replace one.
-3. **Discover. Don't assume.** For a large repo, hand the search to an
+3. **Discover. Don't assume.** Draw from the code only: do not read the
+   plugin's example models (`${CLAUDE_PLUGIN_ROOT}/examples/`) or any other
+   flowchart of this product. For a large repo, hand the search to an
    Explore agent and read the orchestrator yourself.
 
    | Question | Where to look |
