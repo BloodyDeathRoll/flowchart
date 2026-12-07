@@ -1,78 +1,85 @@
 # Flowchart
 
-A Claude Code plugin that draws a flowchart of how your product works, and
-keeps it up to date as you change the code.
-
-- Start from a plan (new product) or from existing code.
-- Every box links to the file and line it comes from.
-- When you commit changes to code it shows, Claude offers to update the
-  boxes that changed.
-- The flowchart is a file in your repo, plus an HTML page you can open in a
-  browser.
+**Flowchart draws a diagram of how your project works, and keeps it up to
+date as you change the code.** It is a plugin for Claude Code.
 
 ![Flowchart of rosa's forecast publish cycle](docs/img/rosa.png)
 
+- Claude reads your code (or your plan) and draws the diagram.
+- Every box links to the line of code it comes from.
+- When you commit code changes, Claude updates the diagram.
+
 ## Install
 
-You need [Claude Code](https://claude.com/claude-code) 2.1.275 or later and
-Node.js 18 or later.
+You need [Claude Code](https://claude.com/claude-code) 2.1.292 or newer
+installed first.
+Then follow the steps for your system. Run each command in a terminal.
 
-**1. Node.js**
+### Windows
 
-| System | Command |
-|---|---|
-| Windows | `winget install OpenJS.NodeJS.LTS` |
-| Mac | `brew install node` |
-| Linux | install `nodejs` with your package manager |
+Open **PowerShell** and run:
 
-On Windows, also install [Git for Windows](https://git-scm.com/download/win):
-Claude Code needs it to run the scripts that draw the pages.
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+```
 
-**2. Archify** (draws the pages; tested with 3.3.5). Same command on all
-systems:
+Close PowerShell, open it again, then run:
+
+```powershell
+npx.cmd -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
+cd C:\path\to\your\project
+claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope project
+```
+
+### Mac
+
+Open **Terminal** and run (needs [Homebrew](https://brew.sh)):
 
 ```sh
+brew install node
 npx -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
+cd /path/to/your/project
+claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope project
 ```
 
-**3. Flowchart**, in each project you want it on. Open Claude Code in the
-project and type:
+### Linux
 
-```text
-/plugin install flowchart --marketplace BloodyDeathRoll/flowchart
+Open a terminal and run (Ubuntu 24.04 or newer shown; on other systems,
+install Node.js 18 or newer from [nodejs.org](https://nodejs.org)):
+
+```sh
+sudo apt install nodejs npm
+npx -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
+cd /path/to/your/project
+claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope project
 ```
 
-When it asks how to install, pick **Install for all collaborators on this
-repository**. Everyone on the project runs this once.
+The last line turns Flowchart on for that one project. Repeat it in every
+project you want a diagram for.
 
 ## Use
 
-In Claude Code, inside your project:
+1. Open Claude Code in your project.
+2. Type one of these:
+   - `/flowchart:adopt` if the project already has code.
+   - `/flowchart:init` if it is new and only has a plan.
+3. Open `flowchart/<name>.html` in your browser to see the diagram.
+4. Commit the `flowchart/` folder with your code.
 
-| Type | To |
-|---|---|
-| `/flowchart:init` | start a flowchart from your plan (new product) |
-| `/flowchart:adopt` | start a flowchart from your existing code |
-| `/flowchart:update` | update it now (Claude also offers this after commits) |
+That's it. From now on, when you commit code that the diagram shows, Claude
+updates the diagram at the end of its next reply.
 
-The flowchart is saved in `flowchart/`. Open `flowchart/<name>.html` in a
-browser. Commit both files with your code.
+To turn Flowchart off in a project, run this in the project folder:
 
-After that, whenever you commit a change to code the flowchart shows, Claude
-asks to update it at the end of its next reply.
-
-**Turn it off** in a project: `/plugin`, pick flowchart, disable. Turn it on
-again the same way; it catches up on what changed meanwhile.
-
-## Examples
-
-- [rosa](examples/rosa/rosa.workflow.json): drawn from code
-- [tidy](examples/tidy/tidy.workflow.json): drawn from a [plan](examples/tidy/PLAN.md)
+```sh
+claude plugin disable flowchart@flowchart --scope project
+```
 
 ## More
 
-How it works: [`references/`](references/). Working on the plugin:
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Plan:
-[`docs/PLAN.md`](docs/PLAN.md). Tested on Linux only.
-
-MIT license.
+- Examples: [rosa](examples/rosa/rosa.workflow.json) (from code),
+  [tidy](examples/tidy/tidy.workflow.json) (from a plan)
+- How it works: [`references/`](references/)
+- Working on the plugin: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
+- Tested on Linux only. MIT license.
