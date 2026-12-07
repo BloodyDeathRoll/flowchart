@@ -13,11 +13,12 @@ date as you change the code.** It is a plugin for Claude Code.
 
 You need [Claude Code](https://claude.com/claude-code) 2.1.292 or newer
 installed first.
-Then follow the steps for your system. Run each command in a terminal.
+Then follow the steps for your system.
 
 ### Windows
 
-Open **PowerShell** and run:
+Open **PowerShell** and run (Git is needed so Claude Code can run the
+scripts that draw the diagram):
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -68,9 +69,11 @@ project you want a diagram for.
 4. Commit the `flowchart/` folder with your code.
 
 That's it. From now on, when you commit code that the diagram shows, Claude
-updates the diagram at the end of its next reply.
+updates the diagram at the end of its next reply. To update it right away,
+type `/flowchart:update`.
 
-To turn Flowchart off in a project, run this in the project folder:
+To turn Flowchart off in a project, run this in the project folder
+(`enable` instead of `disable` turns it back on):
 
 ```sh
 claude plugin disable flowchart@flowchart --scope project
