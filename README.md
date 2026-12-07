@@ -33,12 +33,13 @@ In the project's folder:
 claude plugin enable flowchart@flowchart --scope project
 ```
 
-Then, in Claude Code in that project:
+Then start Claude Code in that project:
 
 1. Type `/flowchart:adopt` if the project already has code, or
    `/flowchart:init` if it is new and only has a plan.
 2. Open `flowchart/<name>.html` in your browser to see the diagram.
 3. Commit the `flowchart/` folder and `.claude/settings.json` with your code.
+   Teammates who did the install above then have it on in this project too.
 
 From now on, when you commit code that the diagram shows, Claude updates the
 diagram at the end of its next reply. To update it right away, type
