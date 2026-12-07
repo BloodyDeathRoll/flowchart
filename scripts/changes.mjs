@@ -5,7 +5,7 @@
 // listed for review and left for the update skill.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const OTHER_MAX = 50;
@@ -70,14 +70,14 @@ export function changes(modelPath, doc) {
   const status = ancestor(from, to) ? "behind" : "diverged";
 
   const changed = new Map(); // path -> status letter
-  for (const row of git(cwd, "diff", "--name-status", "--no-renames", from, to).split("\n")) {
-    if (!row) continue;
-    const [status, path] = row.split("\t");
-    changed.set(path, status[0]);
-  }
+  // -z: paths unquoted, so non-ASCII names match the model's cited paths
+  const fields = git(cwd, "diff", "-z", "--no-ext-diff", "--name-status", "--no-renames", from, to).split("\0");
+  for (let i = 0; i + 1 < fields.length; i += 2) changed.set(fields[i + 1], fields[i][0]);
   const hunks = new Map();
   const hunksOf = (path) => {
-    if (!hunks.has(path)) hunks.set(path, parseHunks(git(cwd, "diff", "-U0", from, to, "--", path)));
+    if (!hunks.has(path)) {
+      hunks.set(path, parseHunks(git(cwd, "diff", "-U0", "--no-ext-diff", "--no-color", from, to, "--", path)));
+    }
     return hunks.get(path);
   };
 
@@ -85,7 +85,13 @@ export function changes(modelPath, doc) {
   // The cited line's text at the pinned commit, so a reviewer sees what it said.
   const was = (path, line) => {
     if (line === undefined) return undefined;
-    if (!fileAt.has(path)) fileAt.set(path, git(cwd, "show", `${from}:${path}`).split("\n"));
+    if (!fileAt.has(path)) {
+      try {
+        fileAt.set(path, git(cwd, "show", `${from}:${path}`).split("\n"));
+      } catch {
+        fileAt.set(path, []); // the path was not in the pinned commit: a bad citation
+      }
+    }
     return fileAt.get(path)[line - 1];
   };
   const cited = new Set();
@@ -97,6 +103,8 @@ export function changes(modelPath, doc) {
       const st = changed.get(s.path);
       if (st === undefined) return { ...s, state: "same" };
       if (st === "D") return { ...s, state: "gone", was: was(s.path, s.line) };
+      // added since the pin: the old citation pointed at nothing
+      if (st === "A") return { ...s, state: "changed" };
       if (s.line === undefined) return { ...s, state: "file-changed" };
       const m = mapLine(s.line, hunksOf(s.path));
       const end = s.end_line === undefined ? undefined : mapLine(s.end_line, hunksOf(s.path));
@@ -111,7 +119,7 @@ export function changes(modelPath, doc) {
   // first OTHER_MAX and count the rest by folder.
   const otherDirs = {};
   for (const p of all) {
-    const dir = p.includes("/") ? p.split("/").slice(0, 2).join("/").replace(/\/[^/]*\.[^/]*$/, "") : ".";
+    const dir = posix.dirname(p).split("/").slice(0, 2).join("/");
     otherDirs[dir] = (otherDirs[dir] ?? 0) + 1;
   }
   // Cited files that changed at all: new steps or new behaviour can land in
@@ -147,7 +155,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const doc = JSON.parse(readFileSync(path, "utf8"));
   const result = changes(path, doc);
-  if (write && (result.status === "behind" || result.status === "diverged")) {
+  if (write && result.status !== "behind" && result.status !== "diverged") {
+    console.error(`--apply: nothing to apply, the model is ${result.status}`);
+  } else if (write) {
     result.review = apply(doc, result).map((n) => n.id);
     const indent = readFileSync(path, "utf8").match(/^\{\n([ \t]+)/)?.[1] ?? 2;
     writeFileSync(path, JSON.stringify(doc, null, indent) + "\n");

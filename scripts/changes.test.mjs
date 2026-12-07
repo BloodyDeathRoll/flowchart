@@ -144,3 +144,44 @@ test("a pin that is not in the repo is missing", () => {
   assert.equal(changes(r.model, r.doc).status, "missing");
   rmSync(r.dir, { recursive: true });
 });
+
+test("end_line in a changed hunk flags the source; a whole-file source is file-changed", () => {
+  const r = repo();
+  r.doc.nodes[2].sources = [{ path: "lib.sh", line: 1, end_line: 3 }];
+  r.doc.nodes.push({ id: "e", label: "E", sources: [{ path: "lib.sh" }] });
+  writeFileSync(join(r.dir, "lib.sh"), "lib 1\nlib 2\nlib 3 edited\nlib 4\nlib 5\n");
+  r.g("commit", "-qam", "two");
+  const result = changes(r.model, r.doc);
+  const byId = Object.fromEntries(result.nodes.map((n) => [n.id, n.sources[0]]));
+  assert.equal(byId.c.state, "changed");
+  assert.equal(byId.c.was, "lib 1");
+  assert.equal(byId.e.state, "file-changed");
+  rmSync(r.dir, { recursive: true });
+});
+
+test("a cited path with non-ASCII characters is matched", () => {
+  const r = repo();
+  writeFileSync(join(r.dir, "café.sh"), "a\nb\n");
+  r.g("add", "-A");
+  r.g("commit", "-qm", "cafe");
+  r.doc.meta.repository.revision = r.g("rev-parse", "HEAD").trim();
+  r.doc.nodes.push({ id: "f", label: "F", sources: [{ path: "café.sh", line: 2 }] });
+  writeFileSync(join(r.dir, "café.sh"), "new\na\nb\n");
+  r.g("commit", "-qam", "shift");
+  const f = changes(r.model, r.doc).nodes.find((n) => n.id === "f");
+  assert.equal(f.sources[0].state, "moved");
+  assert.equal(f.sources[0].newLine, 3);
+  rmSync(r.dir, { recursive: true });
+});
+
+test("a citation of a file missing at the pin does not throw", () => {
+  const r = repo();
+  r.doc.nodes.push({ id: "g", label: "G", sources: [{ path: "later.sh", line: 1 }] });
+  writeFileSync(join(r.dir, "later.sh"), "x\n");
+  r.g("add", "-A");
+  r.g("commit", "-qm", "later");
+  const g = changes(r.model, r.doc).nodes.find((n) => n.id === "g");
+  assert.equal(g.sources[0].state, "changed");
+  assert.equal(g.sources[0].was, undefined);
+  rmSync(r.dir, { recursive: true });
+});
