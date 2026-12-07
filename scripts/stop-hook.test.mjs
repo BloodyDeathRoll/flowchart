@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,7 +78,7 @@ test("quiet in a repo with a flowchart folder but no commit yet", () => {
     execFileSync("git", ["-C", dir, "init", "-q"]);
     mkdirSync(join(dir, "flowchart"));
     assert.equal(decide({ cwd: dir }), null);
-    assert.equal(spawnSync("node", [HOOK], { input: JSON.stringify({ cwd: dir }), encoding: "utf8" }).status, 0);
+    assert.equal(spawnSync("node", [HOOK], { input: JSON.stringify({ cwd: dir }), encoding: "utf8" }).stdout, "");
   } finally {
     rmSync(dir, { recursive: true });
   }
@@ -106,4 +106,20 @@ test("the command prints a block decision as JSON, and nothing otherwise", () =>
   assert.match(out.reason, /run\.sh/);
   assert.equal(spawnSync("node", [HOOK], { input: "not json", encoding: "utf8" }).status, 0);
   rmSync(r.dir, { recursive: true });
+});
+
+test("a model that cannot be checked leaves the HEAD unchecked, so the next turn retries", () => {
+  const r = repo();
+  try {
+    writeFileSync(join(r.dir, "flowchart", "broken.workflow.json"), "{ not json");
+    r.commit("other.txt", "y\n");
+    assert.equal(decide({ cwd: r.dir }), null);
+    assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), false); // not recorded
+    rmSync(join(r.dir, "flowchart", "broken.workflow.json"));
+    r.commit("run.sh", "a\nb2\nc\n");
+    assert.notEqual(decide({ cwd: r.dir }), null);
+    assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), true);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
 });

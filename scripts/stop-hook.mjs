@@ -30,23 +30,29 @@ export function decide({ cwd, stop_hook_active: active }) {
   if (checked === head) return null;
 
   const behind = [];
+  let failed = false;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".workflow.json")).sort()) {
     const path = join(dir, file);
     let r;
     try {
       r = changes(path, JSON.parse(readFileSync(path, "utf8")));
     } catch {
-      continue; // an unreadable model is the render check's job, not the hook's
+      failed = true; // unreadable model or a git error: skip it, and check this HEAD again next turn
+      continue;
     }
     const drawn = r.citedChanged ?? [];
     if ((r.status === "behind" || r.status === "diverged") && drawn.length > 0) {
       behind.push(`flowchart/${file} (${drawn.slice(0, 5).join(", ")}${drawn.length > 5 ? ", ..." : ""})`);
     }
   }
-  try {
-    writeFileSync(state, head + "\n");
-  } catch {
-    return null; // without a record of this ask it would repeat every turn
+  if (!failed) {
+    try {
+      writeFileSync(state, head + "\n");
+    } catch {
+      return null; // without a record of this ask it would repeat every turn
+    }
+  } else if (behind.length > 0) {
+    return null; // asking without a record would repeat every turn; retry next turn
   }
   if (behind.length === 0) return null;
   return (
