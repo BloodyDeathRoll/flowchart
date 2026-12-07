@@ -1,0 +1,156 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "tidy — daily tide post",
+  "subtitle": "Nothing built yet; names are the planned ones in examples/tidy/PLAN.md.",
+  "output": "tidy.html"
+ },
+ "lanes": [
+  {
+   "id": "human",
+   "label": "Human"
+  },
+  {
+   "id": "run",
+   "label": "run.sh · daily"
+  },
+  {
+   "id": "drop",
+   "label": "Dropped",
+   "variant": "exception"
+  }
+ ],
+ "phases": [],
+ "groups": [],
+ "mainPath": [
+  "cron",
+  "fetch",
+  "format",
+  "post"
+ ],
+ "nodes": [
+  {
+   "id": "cron",
+   "lane": "run",
+   "col": 0,
+   "type": "backend",
+   "label": "cron · run.sh",
+   "sublabel": "daily 05:00 UTC",
+   "tag": "cron · run.sh",
+   "icon": "clock"
+  },
+  {
+   "id": "fetch",
+   "lane": "run",
+   "col": 1,
+   "type": "external",
+   "label": "fetch.py",
+   "sublabel": "NOAA CO-OPS tide feed",
+   "tag": "python · fetch.py"
+  },
+  {
+   "id": "format",
+   "lane": "run",
+   "col": 2,
+   "type": "backend",
+   "label": "format.py",
+   "sublabel": "feed to message",
+   "tag": "python · format.py"
+  },
+  {
+   "id": "gate",
+   "lane": "human",
+   "col": 3,
+   "type": "security",
+   "label": "◆ Gate · approve post",
+   "sublabel": "#review chat",
+   "tag": "human",
+   "icon": "person"
+  },
+  {
+   "id": "post",
+   "lane": "run",
+   "col": 4,
+   "type": "messagebus",
+   "label": "post.py",
+   "sublabel": "Telegram channel",
+   "tag": "python · post.py"
+  },
+  {
+   "id": "d_feed",
+   "lane": "drop",
+   "col": 1,
+   "type": "security",
+   "label": "Feed down · exit 2",
+   "sublabel": "admin alert, nothing posted",
+   "tag": "exit code",
+   "icon": "failure"
+  }
+ ],
+ "edges": [
+  {
+   "from": "cron",
+   "to": "fetch",
+   "role": "main"
+  },
+  {
+   "from": "fetch",
+   "to": "format",
+   "label": "tide feed",
+   "role": "main"
+  },
+  {
+   "from": "format",
+   "to": "post",
+   "label": "message",
+   "role": "main"
+  },
+  {
+   "from": "gate",
+   "to": "post",
+   "label": "approved",
+   "role": "branch"
+  },
+  {
+   "from": "fetch",
+   "to": "d_feed",
+   "label": "exit 2",
+   "role": "error"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Nothing posts unapproved",
+   "items": [
+    "A person approves each message in #review.",
+    "post.py posts only an approved message."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Down feed, no post",
+   "items": [
+    "fetch.py exits 2 when the feed is down.",
+    "run.sh alerts the admin and stops."
+   ]
+  },
+  {
+   "dot": "violet",
+   "title": "Once a day",
+   "items": [
+    "cron runs run.sh at 05:00 UTC.",
+    "One post per day."
+   ]
+  },
+  {
+   "dot": "slate",
+   "title": "Review before the channel",
+   "items": [
+    "The message is approved in the #review chat.",
+    "post.py posts to the Telegram channel."
+   ]
+  }
+ ]
+}
