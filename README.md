@@ -5,11 +5,12 @@ keeps it up to date as you change the code.
 
 - Start from a plan (new product) or from existing code.
 - Every box links to the file and line it comes from.
-- After each commit, Claude updates only the boxes that changed.
+- When you commit changes to code it shows, Claude offers to update the
+  boxes that changed.
 - The flowchart is a file in your repo, plus an HTML page you can open in a
   browser.
 
-![A flowchart drawn by Flowchart](docs/img/rosa.png)
+![Flowchart of rosa's forecast publish cycle](docs/img/rosa.png)
 
 ## Install
 
@@ -20,11 +21,15 @@ Node.js 18 or later.
 
 | System | Command |
 |---|---|
-| Windows | `winget install OpenJS.NodeJS.LTS`, and also [Git for Windows](https://git-scm.com/download/win) |
+| Windows | `winget install OpenJS.NodeJS.LTS` |
 | Mac | `brew install node` |
 | Linux | install `nodejs` with your package manager |
 
-**2. Archify** (draws the pages). Same command on all systems:
+On Windows, also install [Git for Windows](https://git-scm.com/download/win):
+Claude Code needs it to run the scripts that draw the pages.
+
+**2. Archify** (draws the pages; tested with 3.3.5). Same command on all
+systems:
 
 ```sh
 npx -y skills@latest add https://archify.si --skill archify --agent claude-code --global --copy --yes
@@ -37,7 +42,8 @@ project and type:
 /plugin install flowchart --marketplace BloodyDeathRoll/flowchart
 ```
 
-When it asks where to install, pick **this repository (project scope)**.
+When it asks how to install, pick **Install for all collaborators on this
+repository**. Everyone on the project runs this once.
 
 ## Use
 
@@ -47,7 +53,7 @@ In Claude Code, inside your project:
 |---|---|
 | `/flowchart:init` | start a flowchart from your plan (new product) |
 | `/flowchart:adopt` | start a flowchart from your existing code |
-| `/flowchart:update` | update it by hand (normally automatic) |
+| `/flowchart:update` | update it now (Claude also offers this after commits) |
 
 The flowchart is saved in `flowchart/`. Open `flowchart/<name>.html` in a
 browser. Commit both files with your code.
@@ -65,7 +71,8 @@ again the same way; it catches up on what changed meanwhile.
 
 ## More
 
-How it works: [`references/`](references/). Plan and progress:
-[`docs/PLAN.md`](docs/PLAN.md). Tested on Linux.
+How it works: [`references/`](references/). Working on the plugin:
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Plan:
+[`docs/PLAN.md`](docs/PLAN.md). Tested on Linux only.
 
 MIT license.
