@@ -19,7 +19,12 @@ it then updates the flowchart with every code change.
 ## The model
 
 Each product has one model, `flowchart/<name>.workflow.json`, in its own
-repo. See [`references/model.md`](references/model.md).
+repo. See [`references/model.md`](references/model.md). Render it to a page
+with:
+
+```sh
+scripts/render.sh flowchart/<name>.workflow.json
+```
 
 ## Development
 
