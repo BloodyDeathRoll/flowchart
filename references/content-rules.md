@@ -14,7 +14,10 @@ need judgement.
 diagram.
 
 - From code: every node has `sources` (file and line, up to 3). Archify checks
-  each cited line against the pinned commit. **(checked)**
+  each cited line against the pinned commit. **(checked)** The one exception
+  is a box from the plan that is not built yet: no `sources`, and its `tag`
+  starts with `planned · ` (see `update.md`). A planned box cites nothing.
+  **(checked)**
 - From a plan: no `meta.repository`, no `sources`, and `meta.subtitle` says
   that nothing is built yet and names the plan file. **(checked)**
 - If you cannot find something, leave it out and say so in `meta.subtitle`.
@@ -41,7 +44,8 @@ diagram.
 One per real human decision, including recurring manual rounds.
 
 - `label` starts with `◆ Gate · `, followed by the decision. **(checked)**
-- `tag` is `human`, and `icon` is `person`. **(checked)**
+- `tag` is `human` (`planned · human` for a gate not built yet), and `icon`
+  is `person`. **(checked)**
 - Put gates in their own lane (for example `Human`) so they read apart from
   the stations.
 

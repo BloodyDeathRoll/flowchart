@@ -27,6 +27,9 @@ export function checkModel(path, doc) {
   return problems;
 }
 
+// A box in a model traced from code that is not built yet (references/update.md).
+export const PLANNED = "planned · ";
+
 // The checked rules in references/content-rules.md.
 export function checkContent(file, doc) {
   const problems = [];
@@ -44,15 +47,16 @@ export function checkContent(file, doc) {
   }
   for (const n of nodes) {
     const at = `${file}: node "${n.id}"`;
-    if (fromCode && !(Array.isArray(n.sources) && n.sources.length > 0)) {
-      problems.push(`${at} has no sources`);
-    }
+    const hasSources = Array.isArray(n.sources) && n.sources.length > 0;
+    const planned = typeof n.tag === "string" && n.tag.startsWith(PLANNED);
+    if (fromCode && !hasSources && !planned) problems.push(`${at} has no sources`);
+    if (hasSources && planned) problems.push(`${at} cites sources but its tag says it is not built yet`);
     if (typeof n.tag !== "string" || n.tag.trim() === "") {
       problems.push(`${at} has no tag (runtime pill)`);
     }
     const isGate = typeof n.label === "string" && n.label.startsWith("◆ Gate · ");
-    if (isGate && (n.tag !== "human" || n.icon !== "person")) {
-      problems.push(`${at} is a gate: tag must be "human" and icon "person"`);
+    if (isGate && ((n.tag !== "human" && n.tag !== `${PLANNED}human`) || n.icon !== "person")) {
+      problems.push(`${at} is a gate: tag must be "human" (or "${PLANNED}human") and icon "person"`);
     }
     if (exceptionLanes.has(n.lane) && !edges.some((e) => e.to === n.id && e.role === "error")) {
       problems.push(`${at} is in an exception lane but has no incoming error edge`);

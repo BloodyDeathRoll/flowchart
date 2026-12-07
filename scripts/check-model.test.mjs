@@ -89,7 +89,9 @@ test("every node needs a tag", () => {
 test("a gate needs tag human and icon person", () => {
   const doc = fromCode();
   doc.nodes[0].tag = "bash";
-  assert.deepEqual(checkContent("m", doc), ['m: node "gate" is a gate: tag must be "human" and icon "person"']);
+  assert.deepEqual(checkContent("m", doc), [
+    'm: node "gate" is a gate: tag must be "human" (or "planned · human") and icon "person"',
+  ]);
 });
 
 test("a failure node needs an incoming error edge", () => {
@@ -131,4 +133,24 @@ test("missing cards or five cards fail the four-cards rule", () => {
     doc.cards = c;
     assert.deepEqual(checkContent("m", doc), ["m: needs exactly 4 rules cards"]);
   }
+});
+
+test("from code, a box not built yet needs no sources if its tag starts with planned", () => {
+  const doc = fromCode();
+  delete doc.nodes[1].sources;
+  doc.nodes[1].tag = "planned · python · run.py";
+  assert.deepEqual(checkContent("m", doc), []);
+});
+
+test("a planned box must not cite sources", () => {
+  const doc = fromCode();
+  doc.nodes[1].tag = "planned · python · run.py";
+  assert.deepEqual(checkContent("m", doc), ['m: node "run" cites sources but its tag says it is not built yet']);
+});
+
+test("a gate not built yet is tagged planned · human", () => {
+  const doc = fromCode();
+  delete doc.nodes[0].sources;
+  doc.nodes[0].tag = "planned · human";
+  assert.deepEqual(checkContent("m", doc), []);
 });
