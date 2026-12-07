@@ -25,15 +25,35 @@ citation against the pinned commit when it renders the page.
    ```
 
    Flowchart also looks in `.claude/skills/archify` and in `$ARCHIFY_DIR`.
-3. **The plugin**, from this repo's marketplace (Claude Code 2.1.275 or later):
+3. **The plugin**, per project: see
+   [Turn it on and off per project](#turn-it-on-and-off-per-project).
 
-   ```text
-   /plugin install flowchart --marketplace BloodyDeathRoll/flowchart
-   ```
+To work on the plugin itself, clone this repo and run
+`claude --plugin-dir ./flowchart`.
 
-   Or from a shell: `claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart`.
-   To work on the plugin itself, clone this repo and run
-   `claude --plugin-dir ./flowchart`.
+## Turn it on and off per project
+
+Flowchart runs only in the projects where it is turned on. Turning it off
+disables the plugin in that project, which Claude Code's docs describe as
+stopping it: its skills and its hook are not loaded there.
+
+| | From the project's folder (Claude Code 2.1.275 or later) |
+|---|---|
+| Turn on | `claude plugin install flowchart --marketplace BloodyDeathRoll/flowchart --scope project` |
+| Turn off | `claude plugin disable flowchart@flowchart --scope project` |
+| Turn on again | `claude plugin enable flowchart@flowchart --scope project` |
+
+Turning it on writes `"flowchart@flowchart": true` to the project's
+`.claude/settings.json`, and off writes `false`. That file alone does not turn
+it on for others: Claude Code loads a project's plugin only after it is
+installed on that machine, so everyone who works on the project runs the
+turn-on command once in their own clone. A value in
+`.claude/settings.local.json` overrides the project file for that person.
+While it is off, nothing is tracked. When it is turned on
+again, the next update diffs from the model's pinned commit, so it catches up
+on everything committed in between, as long as that commit is still in the
+repo (after a force-push or in a shallow clone it may not be; see
+[`references/update.md`](references/update.md)).
 
 ## Use
 
@@ -45,9 +65,11 @@ citation against the pinned commit when it renders the page.
 
 ### A new product
 
-Run `/flowchart:init` in the product's repo. It reads the plan (for example
-`docs/PLAN.md`), writes `flowchart/<name>.workflow.json` and renders
-`flowchart/<name>.html`. Nothing is built yet, so no box cites code.
+Turn Flowchart on in the product's repo and run `/flowchart:init`. It reads
+the plan (for example `docs/PLAN.md`), writes `flowchart/<name>.workflow.json`
+and renders `flowchart/<name>.html`. Nothing is built yet, so no box cites
+code. Commit both files: the model is the source, the page lets anyone open
+the flowchart without Archify.
 
 When the first code lands, `/flowchart:update` turns the plan model into a
 model traced from code. Built boxes cite their files and lines. Boxes not built
@@ -55,15 +77,16 @@ yet stay, with a runtime pill starting `planned · `, until their code lands.
 
 ### An existing product
 
-Run `/flowchart:adopt` in the repo, optionally naming the flow
-(`/flowchart:adopt the publish cycle`). It freezes the current commit, reads
+Turn Flowchart on in the repo and run `/flowchart:adopt`, optionally naming
+the flow (`/flowchart:adopt the publish cycle`). It freezes the current commit, reads
 the code, and writes and renders the model with every box cited.
 
 ### Staying current
 
-Once a repo has a `flowchart/` folder, a Stop hook checks at the end of each
-Claude turn. When commits since the last update changed a file the flowchart
-draws, it asks Claude to run `/flowchart:update`, once per commit. The update
+In a project where Flowchart is on and a `flowchart/` folder exists, a Stop
+hook checks at the end of each Claude turn. When commits since the last
+update changed a file the flowchart draws, it asks Claude to run
+`/flowchart:update`, once per commit. The update
 moves line numbers that only shifted without an LLM, reviews only the boxes
 whose code changed, follows renamed files, and adds boxes for new steps.
 Commits made outside Claude are picked up at the next turn. Set

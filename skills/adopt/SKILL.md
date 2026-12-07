@@ -84,4 +84,5 @@ Read these two files in full. They are the contract for every model:
    (the message says how) and stop.
 6. **Report** in a few lines: the model and page paths, the commit, the
    number of stations, gates and failures, what you left out and why, and
-   any dirty paths you skipped. Do not commit unless the user asks.
+   any dirty paths you skipped. Do not commit unless the user asks; remind the user to
+   commit the model and its page together.

@@ -7,7 +7,7 @@ is rendered from it and can be rebuilt at any time.
 
 ```text
 <product repo>/flowchart/<name>.workflow.json   the model (committed)
-<product repo>/flowchart/<name>.html            the rendered page
+<product repo>/flowchart/<name>.html            the rendered page (committed)
 ```
 
 - `<name>` is the product's short name in lower-case letters, digits and
@@ -16,6 +16,9 @@ is rendered from it and can be rebuilt at any time.
   `flowchart/` folder.
 - Every change to the flowchart is a change to the model, so it shows up as a
   git diff and is reviewed with the code.
+- The page is committed too, about 1 MB, so anyone can open the flowchart
+  from the repo without Archify. Commit it together with the model it was
+  rendered from.
 
 ## Format
 
