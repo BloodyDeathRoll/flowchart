@@ -23,8 +23,10 @@ Read these two files in full. They are the contract for every model:
    - Without an `origin` remote, stop: Archify refuses source evidence from
      a repo without one. Ask the user to add one.
    - Remove any user name, password or token from an HTTPS origin, leaving
-     the form `https://github.com/org/repo`. Keep an SSH origin as it is and
-     set `meta.repository.link_mode` to `"local-only"`.
+     the form `https://github.com/org/repo`. Keep an SSH origin
+     (`git@host:...` or `ssh://...`) as it is and set
+     `meta.repository.link_mode` to `"local-only"`. `model.md` lists every
+     `meta.repository` field.
    - Archify reads cited files from the local git objects at `HEAD`, so an
      unpushed `HEAD` still renders; the page's links to the forge work once
      it is pushed. Say so in the report if `HEAD` is not on the remote

@@ -40,6 +40,15 @@ adds no fields of its own. On top of Archify's schema, it requires:
   node's `sources` cite the files and lines that show it. Archify checks every
   cited line against that commit, so only committed code can be cited.
 
+`meta.repository` fields (Archify's `common.schema.json`):
+
+| Field | Value |
+|---|---|
+| `url` | the origin URL without credentials, for example `https://github.com/org/repo` |
+| `revision` | the full 40-character commit SHA |
+| `provider` | `github`, `gitee` or `gitlab`, for links to the forge; omit for other hosts |
+| `link_mode` | `web` (default) links each source to the forge; `local-only` for an SSH origin (`git@host:...` or `ssh://...`) or an unsupported host |
+
 ## Check
 
 ```sh
