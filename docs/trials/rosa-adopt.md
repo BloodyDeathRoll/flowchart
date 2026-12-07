@@ -25,7 +25,9 @@ two-row loop with `skill.json` as the return edge.
 | Failure states | 6 | 6 |
 | Schedule cited from | `deploy/oracle/README.md` | `deploy/oracle/setup.sh`, the crontab line itself |
 
-**Found by `adopt`, missed by hand** (each checked against rosa at `8a68077`):
+**Found by `adopt`, missed by hand** (each checked against rosa at `8a68077`,
+and each already at the same lines at `afe8b59`, so these are misses in the
+hand model, not later changes):
 
 - An overlapping cron start exits 0 with no alert, because the `flock` skip
   comes before the `ERR` trap (`publish.sh:26`, `:44`).
@@ -42,5 +44,6 @@ evidence steps after the deploy, as one station.
 
 ## Verdict
 
-`adopt` matches or beats the hand-drawn model on this flow. The one failure
-was reading a ready-made model; that is fixed in the skill.
+On this flow, in this one run, `adopt` matches or beats the hand-drawn model.
+The one failure was reading a ready-made model; the skill now forbids it.
+The run transcripts are not kept in this repo.

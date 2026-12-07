@@ -42,8 +42,8 @@ Read these two files in full. They are the contract for every model:
    `flowchart/<name>.workflow.json` already exists, stop and ask the user:
    this skill starts a model, it does not replace one.
 3. **Discover. Don't assume.** Draw from the code only: do not read the
-   models in `${CLAUDE_PLUGIN_ROOT}/examples/` or any other flowchart of this
-   product. For a large repo, hand the search to an
+   plugin's example models (`${CLAUDE_PLUGIN_ROOT}/examples/`) or any other
+   flowchart of this product. For a large repo, hand the search to an
    Explore agent and read the orchestrator yourself.
 
    | Question | Where to look |
