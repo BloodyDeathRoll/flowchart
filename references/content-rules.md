@@ -81,7 +81,7 @@ One per exception state the code actually has (`Skipped · exit 3`,
 
 ## Rules cards
 
-Exactly four `cards`, the guarantees people open the diagram to check: a
-short title and two `items` each. **(checked)** Cards carry no source links,
+Exactly four `cards` **(checked)**: the guarantees people open the diagram to
+check, each with a short title and two `items`. Cards carry no source links,
 so Archify does not check their claims: verify each one against the code
 before writing it.
