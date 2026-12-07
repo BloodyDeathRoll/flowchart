@@ -4,6 +4,24 @@ The model is pinned to one commit (`meta.repository.revision`). When the code
 moves on, the model is brought to the new `HEAD` box by box. It is never
 redrawn from scratch.
 
+## When
+
+The plugin's Stop hook (`scripts/stop-hook.mjs`) runs at the end of every
+Claude turn in a repo with a `flowchart/` folder. It sees commits made
+anywhere: in Claude, in a terminal, or pulled. When the commits since a
+model's pin changed a file the model draws, it asks Claude to run
+`/flowchart:update` before finishing. It asks once per `HEAD`, so declining
+does not loop. Commits that touch no drawn file leave the model as it is: the
+next update still sees them, because it diffs from the pin.
+
+After a rebase or a force-push the pin may no longer be in the branch's
+history: the model is then `diverged` and updates from the old pin, or
+`missing` (the hook stays quiet) once git has dropped that commit.
+
+Only committed code counts: uncommitted edits are not traced. Set
+`FLOWCHART_HOOK=off` to switch the hook off, or run `/flowchart:update` by
+hand at any time.
+
 ## What changed
 
 ```sh

@@ -24,6 +24,11 @@ it then updates the flowchart with every code change.
 | `/flowchart:adopt` | an existing product: learns the code and draws its first flowchart |
 | `/flowchart:update` | after commits: changes only the boxes the commits touched |
 
+Once a product has a model, a Stop hook checks at the end of each Claude
+turn. When commits since the last update changed a file the flowchart draws,
+it asks Claude to run `/flowchart:update`, once per commit.
+Set `FLOWCHART_HOOK=off` to switch it off.
+
 ## The model
 
 Each product has one model, `flowchart/<name>.workflow.json`, in its own
