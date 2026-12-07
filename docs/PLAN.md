@@ -1,0 +1,107 @@
+# Flowchart — plan
+
+Flowchart is a Claude Code plugin that keeps a living flowchart of a product:
+every element of the product and how it runs. It starts with a new product or
+learns an existing one, then stays in the background and updates the
+flowchart with every code change. It is open source (MIT).
+
+Status lives in GitHub Issues and the project board. This file holds the
+decisions and the work packages. Decided on 2026-12-07 unless a line says
+otherwise.
+
+## 1. Product
+
+- **Model in the repo:** one JSON file per product. Every flowchart change is
+  a git diff that is reviewed with the code.
+- **Skill `init`:** starts the model for a new product from its plan.
+- **Skill `adopt`:** reads an existing codebase and generates the first
+  flowchart.
+- **Hook:** after each code change, updates only the affected nodes and
+  renders again.
+- **Output:** a standalone HTML page anyone can open. No account needed.
+- **Content rules:** carried over from the `workflow-graph` skill. Every box
+  traces to a file. Gates and failure paths are drawn.
+
+## 2. Architecture
+
+### Decision: build on Archify, not Figma, not a new renderer
+
+No tool found does the whole job. The gap is the lifecycle (start, adopt,
+keep updated), not the drawing.
+
+| Tool | Gives | Lacks |
+|---|---|---|
+| [Archify](https://github.com/tt-a1i/archify) (Apache-2.0) | Agent skill for Claude Code. Typed JSON diagram source with validators. Workflow diagram type. Nodes linked to source. Standalone HTML output. | No updater that runs on every code change. |
+| [CodeBoarding](https://github.com/CodeBoarding/CodeBoarding) (MIT) | Learns an existing repo. Incremental updates. GitHub Action on push. | Component structure only, no run-order flow. No Claude skill. |
+| [LikeC4](https://github.com/likec4/likec4) (MIT) | Text model in git. Ordered step views. MCP server. Static site. | No generator from code. |
+| Figma (current rosa setup) | Rich canvas. | Full frame redraw for any structural change. Other devs need a Figma account and our file. |
+
+### Parts
+
+| Part | Role |
+|---|---|
+| Plugin manifest | Ships the skills and the hook as one Claude Code plugin. |
+| Model file | Archify-format JSON per product, stored in the product repo. |
+| `init` skill | Plan to first model. |
+| `adopt` skill | Codebase to first model. |
+| Update hook | Code change to changed nodes only. |
+| Renderer | Archify. Not forked. |
+
+## 3. Open points
+
+| # | Point | Decide by |
+|---|---|---|
+| O1 | Can Archify's workflow type express our gates, dropped spurs and runtime pills? Tested on rosa. If not: extend Archify upstream, or change renderer. | P0-2 |
+| O2 | How the plugin gets Archify: required install, or a pinned copy. | P0-1 |
+| O3 | Hook trigger: after each file edit, at commit, or a GitHub Action on push. | P3-1 |
+| O4 | Where the model file lives in a product repo, and its name. | P1-1 |
+
+## 4. Phases and work packages
+
+Each work package is one GitHub issue, with the id in its title. A phase is a
+milestone.
+
+### Phase 0 — Foundations
+
+| Id | Work package |
+|---|---|
+| P0-1 | Plugin skeleton: Claude Code plugin manifest, MIT license, README; decide how Archify is installed (O2) |
+| P0-2 | Archify trial on rosa: draw rosa's flow by hand in Archify's workflow type; record what it cannot express (O1) |
+| P0-3 | CI: validate the plugin manifest and every example model on each pull request |
+
+### Phase 1 — Model and rules
+
+| Id | Work package |
+|---|---|
+| P1-1 | Model file: format, location and name in a product repo (O4); schema check |
+| P1-2 | Content rules: port the `workflow-graph` rules (traceable boxes, gates, failure paths) into the skills |
+| P1-3 | Render: model to standalone HTML through Archify, one command |
+
+### Phase 2 — Start and adopt
+
+| Id | Work package |
+|---|---|
+| P2-1 | `init` skill: new product plan to first model |
+| P2-2 | `adopt` skill: existing codebase to first model |
+| P2-3 | Adopt rosa: run `adopt` on rosa and compare with the hand-drawn P0-2 flowchart |
+
+### Phase 3 — Live updates
+
+| Id | Work package |
+|---|---|
+| P3-1 | Update hook: pick the trigger (O3) and wire it |
+| P3-2 | Incremental update: map changed files to nodes, change only those nodes |
+| P3-3 | Drift check: flag boxes whose source file moved or was deleted |
+
+### Phase 4 — Release
+
+| Id | Work package |
+|---|---|
+| P4-1 | Docs and examples: install, `init`, `adopt`, hook, one example product |
+| P4-2 | Publish: plugin marketplace entry and a tagged release |
+| P4-3 | Move rosa off Figma onto the plugin |
+
+## 5. Later
+
+- Other agents than Claude Code (Archify already supports several).
+- A GitHub Action that posts the flowchart diff on each pull request.
