@@ -54,7 +54,7 @@ keep updated), not the drawing.
 | O1 | ~~Can Archify's workflow type express our gates, dropped spurs and runtime pills?~~ Decided 2026-12-07: yes, use it. Trial in `examples/rosa/`: the two-row loop, the return path, failure lanes, arrow labels and the rules cards render, and Archify checks every cited source line against the pinned commit. Limits: colour comes from 7 fixed node types, so gates are told apart by icon and title only, which is enough since colour is not a requirement; runtime pills (`tag`) show only when zoomed in; a box holds one short line, longer text goes in `explanation` and shows on focus; a failure box sits in an exception lane under its row, not attached to its station; the rules cards carry no source links, so Archify does not check their claims. Not tested: steps nested inside a station. | P0-2 |
 | O2 | ~~How the plugin gets Archify.~~ Decided 2026-12-07: required install (Archify 3.3.5 or later as a skill). A pinned copy would add 26 MB to the plugin. | P0-1 |
 | O3 | Hook trigger: after each file edit, at commit, or a GitHub Action on push. | P3-1 |
-| O4 | Where the model file lives in a product repo, and its name. | P1-1 |
+| O4 | ~~Where the model file lives in a product repo, and its name.~~ Decided 2026-12-07: `flowchart/<name>.workflow.json`, rendered to `flowchart/<name>.html` (`references/model.md`). | P1-1 |
 
 ## 4. Phases and work packages
 

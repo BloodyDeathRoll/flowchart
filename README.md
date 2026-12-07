@@ -16,6 +16,11 @@ it then updates the flowchart with every code change.
   Flowchart renders through it and does not bundle a copy.
 - Node.js 18 or later (for Archify's renderer)
 
+## The model
+
+Each product has one model, `flowchart/<name>.workflow.json`, in its own
+repo. See [`references/model.md`](references/model.md).
+
 ## Development
 
 CI validates the plugin manifest and renders every model in `examples/`

@@ -1,0 +1,50 @@
+# The model file
+
+One product, one model. The model is the source of the flowchart; the HTML page
+is rendered from it and can be rebuilt at any time.
+
+## Location and name
+
+```text
+<product repo>/flowchart/<name>.workflow.json   the model (committed)
+<product repo>/flowchart/<name>.html            the rendered page
+```
+
+- `<name>` is the product's short name in lower-case letters, digits and
+  hyphens, for example `rosa`.
+- A repo with more than one product keeps one model per product in the same
+  `flowchart/` folder.
+- Every change to the flowchart is a change to the model, so it shows up as a
+  git diff and is reviewed with the code.
+
+## Format
+
+The model is an [Archify](https://github.com/tt-a1i/archify) workflow, schema
+version 2 (`archify/schemas/workflow.schema.json` in Archify 3.3.5). Flowchart
+adds no fields of its own. On top of Archify's schema, it requires:
+
+| Field | Rule |
+|---|---|
+| file name | `<name>.workflow.json`; `<name>` is lower-case letters, digits and hyphens |
+| whole file | one JSON object |
+| `schema_version` | `2` |
+| `diagram_type` | `"workflow"` |
+| `meta.output` | `"<name>.html"`, the same `<name>` as the file |
+
+## Plan or code
+
+- **From a plan** (nothing built yet): no `meta.repository` and no `sources`.
+  `meta.subtitle` says the names are the planned ones and where the plan lives.
+- **From code:** `meta.repository` pins the product repo's credential-free
+  `origin` URL and the full 40-character commit the model was traced from. Each
+  node's `sources` cite the files and lines that show it. Archify checks every
+  cited line against that commit, so only committed code can be cited.
+
+## Check
+
+```sh
+node scripts/check-model.mjs flowchart/<name>.workflow.json
+```
+
+It checks the rules in the table above. Archify's own validator checks the
+schema, the layout and the cited sources when the model is rendered.
