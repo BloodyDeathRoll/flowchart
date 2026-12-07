@@ -20,12 +20,18 @@ Read these two files in full. They are the contract for every model:
 
 1. **Freeze the commit.** From the repo root, run `git rev-parse HEAD`,
    `git remote get-url origin` and `git status --short`.
-   - Without an `origin` remote, stop: Archify verifies sources against the
-     origin. Ask the user to add one.
-   - Remove any user name, password or token from the origin URL before you
-     write it anywhere.
-   - Sources are checked against committed bytes at `HEAD`. If the tree is
-     dirty, cite only committed code, and say which paths you skipped.
+   - Without an `origin` remote, stop: Archify refuses source evidence from
+     a repo without one. Ask the user to add one.
+   - Remove any user name, password or token from an HTTPS origin, leaving
+     the form `https://github.com/org/repo`. Keep an SSH origin as it is and
+     set `meta.repository.link_mode` to `"local-only"`.
+   - Archify reads cited files from the local git objects at `HEAD`, so an
+     unpushed `HEAD` still renders; the page's links to the forge work once
+     it is pushed. Say so in the report if `HEAD` is not on the remote
+     (`git branch -r --contains HEAD` prints nothing).
+   - Sources are checked against committed bytes at `HEAD`. For any path in
+     `git status --short`, read it with `git show HEAD:<path>`, not from disk,
+     and skip untracked files. Say which paths you skipped.
 2. **Pick `<name>` and the flow.** `<name>` is the product's short name in
    lower-case letters, digits and hyphens, from its README or manifest. The
    flow is the one the user named; otherwise the product's main runtime
@@ -52,7 +58,8 @@ Read these two files in full. They are the contract for every model:
    - `meta.repository`: `url` = the clean origin URL, `revision` = the full
      `HEAD` SHA, `provider` when the host is GitHub, Gitee or GitLab.
    - Every node has `sources`: the file and line that show it, up to three.
-     Open the file and read the line before you cite it.
+     Paths are relative to the repo root. Open the file and read the line
+     before you cite it.
    - `meta.subtitle` names the files the flow was traced from and anything
      left out on purpose.
    - Leave out anything you could not find in the code. Never fill a gap
@@ -69,6 +76,8 @@ Read these two files in full. They are the contract for every model:
    Archify's layout failures end in `Fix:` with the change to make. Change
    only what the message names and render again. Stop and report when the
    same failure survives two fixes, or after five renders in all.
+   If Archify is missing or too old, tell the user how to install it
+   (the message says how) and stop.
 6. **Report** in a few lines: the model and page paths, the commit, the
    number of stations, gates and failures, what you left out and why, and
    any dirty paths you skipped. Do not commit unless the user asks.
