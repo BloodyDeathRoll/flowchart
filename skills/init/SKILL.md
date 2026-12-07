@@ -55,4 +55,5 @@ Read these two files in full. They are the contract for every model:
    (the message says how) and stop.
 6. **Report** in a few lines: the model and page paths, the number of
    stations, gates and failures, and what the plan left out or left unclear.
-   Do not commit unless the user asks.
+   Do not commit unless the user asks; say that the model
+   and its page are committed together.
