@@ -46,5 +46,6 @@ adds no fields of its own. On top of Archify's schema, it requires:
 node scripts/check-model.mjs flowchart/<name>.workflow.json
 ```
 
-It checks the rules in the table above. Archify's own validator checks the
+It checks the rules in the table above and the rules marked **(checked)** in
+[`content-rules.md`](content-rules.md). Archify's own validator checks the
 schema, the layout and the cited sources when the model is rendered.

@@ -23,6 +23,49 @@ export function checkModel(path, doc) {
   if (doc.meta?.output !== `${name}.html`) {
     problems.push(`${file}: meta.output must be "${name}.html"`);
   }
+  problems.push(...checkContent(file, doc));
+  return problems;
+}
+
+// The checked rules in references/content-rules.md.
+export function checkContent(file, doc) {
+  const problems = [];
+  // Malformed entries are Archify's schema errors; skip them here instead of throwing.
+  const objects = (xs) => (Array.isArray(xs) ? xs.filter((x) => x !== null && typeof x === "object") : []);
+  const nodes = objects(doc.nodes);
+  const edges = objects(doc.edges);
+  const lanes = objects(doc.lanes);
+  const exceptionLanes = new Set(lanes.filter((l) => l.variant === "exception").map((l) => l.id));
+  const laneOf = new Map(nodes.map((n) => [n.id, n.lane]));
+  const fromCode = Boolean(doc.meta?.repository);
+
+  if (!fromCode && !doc.meta?.subtitle) {
+    problems.push(`${file}: a model from a plan needs meta.subtitle saying nothing is built yet and naming the plan`);
+  }
+  for (const n of nodes) {
+    const at = `${file}: node "${n.id}"`;
+    if (fromCode && !(Array.isArray(n.sources) && n.sources.length > 0)) {
+      problems.push(`${at} has no sources`);
+    }
+    if (typeof n.tag !== "string" || n.tag.trim() === "") {
+      problems.push(`${at} has no tag (runtime pill)`);
+    }
+    const isGate = typeof n.label === "string" && n.label.startsWith("◆ Gate · ");
+    if (isGate && (n.tag !== "human" || n.icon !== "person")) {
+      problems.push(`${at} is a gate: tag must be "human" and icon "person"`);
+    }
+    if (exceptionLanes.has(n.lane) && !edges.some((e) => e.to === n.id && e.role === "error")) {
+      problems.push(`${at} is in an exception lane but has no incoming error edge`);
+    }
+  }
+  for (const e of edges) {
+    if (e.role === "error" && !exceptionLanes.has(laneOf.get(e.to))) {
+      problems.push(`${file}: error edge "${e.from}" -> "${e.to}" must end in an exception lane`);
+    }
+  }
+  if (!Array.isArray(doc.cards) || doc.cards.length !== 4) {
+    problems.push(`${file}: needs exactly 4 rules cards`);
+  }
   return problems;
 }
 
