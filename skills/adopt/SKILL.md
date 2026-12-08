@@ -77,12 +77,16 @@ Read these two files in full. They are the contract for every model:
    If it fails, read the message. Flowchart's own rule failures name the node
    and the rule. Archify's source failures name the node, the file and the
    line count at the pinned commit: reread the file and cite the right line.
-   Archify's layout failures end in `Fix:` with the change to make. Change
+   Archify's layout failures end in `Fix:` with the change to make.
+   Coverage failures list each part of the product that is neither drawn nor
+   in `flowchart/<name>.coverage.json`: draw it, citing its file and line,
+   or list it there with a reason (`${CLAUDE_PLUGIN_ROOT}/references/coverage.md`). Change
    only what the message names and render again. Stop and report when the
    same failure survives two fixes, or after five renders in all.
    If Archify is missing or too old, tell the user how to install it
    (the message says how) and stop.
 6. **Report** in a few lines: the model and page paths, the commit, the
-   number of stations, gates and failures, what you left out and why, and
+   number of stations, gates and failures, the coverage line ("N of M parts
+   drawn"), what you left out and why, and
    any dirty paths you skipped. Do not commit unless the user asks; remind the user to
    commit the model and its page together.

@@ -22,9 +22,16 @@ tools, services, hooks, apps, skills and playbook docs), one per line with its
 file and line:
 
 ```sh
-node scripts/inventory.mjs <repo root> [--json]
+node scripts/inventory.mjs <repo root> [--rev=<commit>] [--json]
 ```
 
 It reads tracked files only and fails when it finds no parts, or when the repo
 uses a stack it has no rules for (Go, Rust, Ruby and others). Add rules to
 `RULES` in `scripts/inventory.mjs`.
+
+Check that a model draws every part, or lists it as not drawn
+(`references/coverage.md`); `render.sh` runs this before rendering:
+
+```sh
+node scripts/coverage.mjs flowchart/<name>.workflow.json
+```

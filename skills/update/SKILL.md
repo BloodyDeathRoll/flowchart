@@ -52,7 +52,11 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/render.sh" flowchart/<name>.workflow.json
    ```
 
-   Fix failures as the message says. Stop and report when the same failure
+   Fix failures as the message says. A coverage failure names a new part of
+   the product: draw it in a box, citing its file and line, or add it to
+   `flowchart/<name>.coverage.json` with a reason
+   (`${CLAUDE_PLUGIN_ROOT}/references/coverage.md`); remove entries for parts
+   that are gone. Stop and report when the same failure
    survives two fixes, or after five renders in all.
 6. **Report** in one or two lines: the commit range, boxes moved, changed,
    added and removed. Do not commit unless the user asks; remind the user to

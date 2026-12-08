@@ -1,0 +1,317 @@
+{
+  "$comment": "This example draws only the 6-hourly publish cycle of rosa at afe8b59. Every other part is listed here so the coverage check passes; a full flowchart of rosa draws them.",
+  "notDrawn": [
+    {
+      "id": "app:activity com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:activity LauncherActivity",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:activity com.google.androidbrowserhelper.trusted.FocusActivity",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:activity com.google.androidbrowserhelper.trusted.WebViewFallbackActivity",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:provider androidx.core.content.FileProvider",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:service .DelegationService",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:activity com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "app:web app web",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "ci:checks.yml",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "ci:claude-code-review.yml",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "ci:claude.yml",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:rosa-pipeline",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:run pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:verify pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:archive pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:stations pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:feedback pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:swan pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:swan-archive pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:bathy pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:bathing pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:sdb pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:atl24 pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:tide pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:horizon pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:notify pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:alert pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:experiment pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:swellmap pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:best pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cli:altimeter pipeline/src/rosa_pipeline/cli.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cron:17 * * * * deploy/backup/freshness-watch.py",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "cron:20 2,8,14,20 * * * deploy/oracle/setup.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "doc:docs/spot-db-scraping-playbook.md",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:deploy/user-api deploy",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:deploy/user-api db:local",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:deploy/user-api db:remote",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:web sync-data",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:web sync-index",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:web build",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:web prepare-output",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:web deploy",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "npm-script:web prerender",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/_admin",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/_relay",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/contact",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/csp",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/feedback",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/sub",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "route:deploy/push-api/api/subs",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/oracle/beep-reminder.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/oracle/cam-watch.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/oracle/check-arm-capacity.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/oracle/grab-arm-frankfurt.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/oracle/setup-arm.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/oracle/setup.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:deploy/user-api/stats.sh",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:web/scripts/csp.mjs",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:web/scripts/edge.mjs",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:web/scripts/indexnow.mjs",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:web/scripts/og-cards.mjs",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "script:web/scripts/prerender.mjs",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "service:open-meteo deploy/oracle/open-meteo/docker-compose.yml",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "service:open-meteo-sync deploy/oracle/open-meteo/docker-compose.yml",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "service:open-meteo-sync-marine deploy/oracle/open-meteo/docker-compose.yml",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "service:rosa-user-api",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:a4-gate",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:ab-nodes",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:bathy-ab",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:cam-scan",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:dream-review",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:ga-report",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:spot-level",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:spot-seed",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:spot-verify",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:swan-grid",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:swell-band-ab",
+      "reason": "Outside the publish cycle this example draws."
+    },
+    {
+      "id": "tool:wind-bias",
+      "reason": "Outside the publish cycle this example draws."
+    }
+  ]
+}
