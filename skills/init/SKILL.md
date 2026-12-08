@@ -44,12 +44,13 @@ Read these two files in full. They are the contract for every page:
      The overview's subtitle first says, in one or two sentences, what the
      product is and when it runs.
    - **Overview, `<name>.simple.workflow.json`:** one box per flow, each
-     linking (`drilldowns`) to `<name>.simple.<flow>.html`.
+     linking (`drilldowns`) to `<name>.simple.<flow>.html`. List the
+     main flow's box first in `nodes`; the Advanced tab opens on it.
    - **Simple page per flow, `<name>.simple.<flow>.workflow.json`:** the
      flow's steps in plain words, `meta.parentHref` `<name>.simple.html`.
    - **Advanced page per flow, `<name>.advanced.<flow>.workflow.json`:** every
-     step, gate and failure, runtime pills and four rules cards,
-     `meta.parentHref` `<name>.advanced.html`.
+     step, gate and failure, runtime pills and four rules cards, and no
+     `meta.parentHref`.
    - The canvas is plain words on every page ("Written for people" in
      `content-rules.md`); the plan's own component, file and command names go
      in `explanation` and `tag`.

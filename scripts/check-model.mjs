@@ -20,7 +20,7 @@ export function checkModel(path, doc) {
   if (!PAGE.test(name)) {
     problems.push(`${file}: the name "${name}" must be lower case letters, digits and hyphens, or a page name: <name>.simple, <name>.simple.<flow>, <name>.advanced.<flow>`);
   } else if (!page) {
-    problems.push(`${file}: the Advanced overview is rendered from <name>.simple.workflow.json; it has no model of its own`);
+    problems.push(`${file}: there is no Advanced overview: the Advanced tab shows each flow's <name>.advanced.<flow> page`);
   }
   if (doc.schema_version !== 2) problems.push(`${file}: schema_version must be 2`);
   if (doc.diagram_type !== "workflow") problems.push(`${file}: diagram_type must be "workflow"`);

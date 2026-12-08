@@ -4,7 +4,7 @@
 #        scripts/render.sh <dir>/<name>.simple.workflow.json [output dir]
 # The first form renders one model; output defaults to <dir>/<name>.html.
 # The second renders a whole product: the overview, every flow's Simple and
-# Advanced page, the Advanced overview, and <name>.html showing both views as
+# Advanced page, and <name>.html showing both views as
 # tabs (references/model.md, "Pages"); output defaults to <dir>.
 # A model traced from code is checked against the git repo it lives in;
 # FLOWCHART_REPO_ROOT overrides that repo.
@@ -91,8 +91,6 @@ fi
 mkdir -p "$OUT"
 with_note "$MODEL" "$TMP/$NAME.workflow.json"
 draw "$TMP/$NAME.workflow.json" "$OUT/$PRODUCT.simple.html"
-node "$HERE/product.mjs" advanced "$TMP/$NAME.workflow.json" "$TMP/$PRODUCT.advanced.workflow.json"
-draw "$TMP/$PRODUCT.advanced.workflow.json" "$OUT/$PRODUCT.advanced.html"
 for m in "${MODELS[@]:1}"; do
   draw "$m" "$OUT/$(basename "$m" .workflow.json).html"
 done

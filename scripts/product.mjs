@@ -5,15 +5,13 @@
 //   flowchart/<name>.simple.workflow.json            overview -> <name>.simple.html
 //   flowchart/<name>.simple.<flow>.workflow.json     Simple page of one flow
 //   flowchart/<name>.advanced.<flow>.workflow.json   Advanced page of one flow
-//   flowchart/<name>.advanced.html                   the overview again, linking to the Advanced pages
 //
 //   node scripts/product.mjs pages <overview>       prints every model of the product, overview first
-//   node scripts/product.mjs advanced <overview> <out.workflow.json>
-//                                                    writes the Advanced overview model
 //   node scripts/product.mjs tabs <overview> <out dir>
 //                                                    once every page is rendered into <out dir>:
-//                                                    writes <name>.html, the two views as tabs, and
-//                                                    adds the shared-width script to each page
+//                                                    writes <name>.html, the two views as tabs (Advanced
+//                                                    with one button per flow), and adds the
+//                                                    shared-width script to each page
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +27,7 @@ export function pageOf(path) {
   const base = basename(path);
   if (!base.endsWith(".workflow.json")) return null;
   const m = base.slice(0, -".workflow.json".length).match(PAGE);
-  if (!m || (m[2] === "advanced" && !m[3])) return null; // the Advanced overview has no model of its own
+  if (!m || (m[2] === "advanced" && !m[3])) return null; // there is no Advanced overview
   return { name: m[1], view: m[2], flow: m[3] };
 }
 
@@ -57,12 +55,13 @@ export function checkProduct(overviewPath, overview, read = (p) => JSON.parse(re
   for (const { node, flow } of flows) {
     if (seen.has(flow)) problems.push(`${file}: two boxes link to the flow "${flow}"`);
     seen.add(flow);
-    for (const [view, parent] of [["simple", `${name}.simple.html`], ["advanced", `${name}.advanced.html`]]) {
+    // a Simple page's Back returns to the overview; an Advanced page opens from the flow buttons, so has no Back
+    for (const [view, parent] of [["simple", `${name}.simple.html`], ["advanced", undefined]]) {
       const p = join(dir, `${name}.${view}.${flow}.workflow.json`);
       if (!exists(p)) { problems.push(`${file}: box "${node.id}" needs ${basename(p)}`); continue; }
       let m;
       try { m = read(p); } catch (e) { problems.push(`${basename(p)}: ${e.message}`); continue; }
-      if (m?.meta?.parentHref !== parent) problems.push(`${basename(p)}: meta.parentHref must be "${parent}", the overview it opens from`);
+      if (m?.meta?.parentHref !== parent) problems.push(parent ? `${basename(p)}: meta.parentHref must be "${parent}", the overview it opens from` : `${basename(p)}: remove meta.parentHref; an Advanced page opens from the flow buttons, not an overview`);
       // a product is drawn from code or from a plan as a whole, at one commit
       if (Boolean(m?.meta?.repository) !== Boolean(overview.meta?.repository)) {
         problems.push(`${basename(p)}: ${overview.meta?.repository ? "the overview cites code, so this page needs meta.repository too" : "the overview is drawn from a plan, so this page cannot cite code"}`);
@@ -85,27 +84,23 @@ export function pagesOf(overviewPath, overview) {
     ["simple", "advanced"].map((v) => join(dir, `${name}.${v}.${flow}.workflow.json`)))];
 }
 
-// The Advanced overview: the same diagram, its links pointing at the Advanced pages.
-export function advancedOverview(overview, name) {
-  const m = JSON.parse(JSON.stringify(overview));
-  const simple = `${name}.simple.`;
-  for (const n of m.nodes || []) {
-    if (Array.isArray(n.drilldowns)) n.drilldowns = n.drilldowns.map((d) => (typeof d?.href === "string" ? { ...d, href: d.href.replace(simple, `${name}.advanced.`) } : d));
-    if (typeof n.href === "string") n.href = n.href.replace(simple, `${name}.advanced.`);
-  }
-  m.meta.output = `${name}.advanced.html`;
-  return m;
-}
+// The flows in the Advanced tab's button order: the overview's box order, so the
+// first box in `nodes` is the main flow the tab opens on.
+export const advancedFlows = (overview, name) => flowsOf(overview, name).map(({ node, flow }) => ({ flow, label: node.label || flow }));
 
 const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// The tabs page: Simple and Advanced side by side, sharing one width.
+// The tabs page: Simple, and Advanced with one button per flow, sharing one width.
 export function tabsPage(overview, name) {
+  const flows = advancedFlows(overview, name);
+  const buttons = flows.map(({ flow, label }, i) =>
+    `<button data-src="${escapeHtml(`${name}.advanced.${flow}.html`)}" aria-pressed="${i === 0}">${escapeHtml(label)}</button>`).join("\n  ");
   return readFileSync(join(HERE, "tabs.html"), "utf8")
     // function replacers: a "$&" or "$'" in a title is text, not a replacement pattern
     .replace("{{title}}", () => escapeHtml(overview.meta?.title || name))
     .replace("{{simple}}", () => `${name}.simple.html`)
-    .replace("{{advanced}}", () => `${name}.advanced.html`);
+    .replace("{{advanced}}", () => escapeHtml(`${name}.advanced.${flows[0]?.flow}.html`))
+    .replace("{{flows}}", () => buttons);
 }
 
 // A rendered page with the shared-width script, once, before </body>.
@@ -119,7 +114,7 @@ export function withWidthScript(html) {
 // Writes <out>/<name>.html and adds the width script to every page of the product.
 export function writeTabs(overviewPath, overview, out) {
   const { name } = pageOf(overviewPath);
-  const pages = [`${name}.simple.html`, `${name}.advanced.html`,
+  const pages = [`${name}.simple.html`,
     ...pagesOf(overviewPath, overview).slice(1).map((p) => basename(p, ".workflow.json") + ".html")];
   for (const p of pages) writeFileSync(join(out, p), withWidthScript(readFileSync(join(out, p), "utf8")));
   writeFileSync(join(out, `${name}.html`), tabsPage(overview, name));
@@ -130,12 +125,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [cmd, overviewPath, out] = process.argv.slice(2);
   const page = overviewPath && pageOf(overviewPath);
   if (!page || page.view !== "simple" || page.flow) {
-    console.error("usage: product.mjs pages|advanced|tabs flowchart/<name>.simple.workflow.json [out]");
+    console.error("usage: product.mjs pages|tabs flowchart/<name>.simple.workflow.json [out]");
     process.exit(2);
   }
   const overview = JSON.parse(readFileSync(overviewPath, "utf8"));
   if (cmd === "pages") console.log(pagesOf(overviewPath, overview).join("\n"));
-  else if (cmd === "advanced" && out) writeFileSync(out, JSON.stringify(advancedOverview(overview, page.name)));
   else if (cmd === "tabs" && out) console.log(writeTabs(overviewPath, overview, out));
-  else { console.error("usage: product.mjs pages|advanced|tabs <overview> [out]"); process.exit(2); }
+  else { console.error("usage: product.mjs pages|tabs <overview> [out]"); process.exit(2); }
 }

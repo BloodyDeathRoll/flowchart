@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { advancedOverview, checkProduct, pageOf, pagesOf, tabsPage, withWidthScript } from "./product.mjs";
+import { advancedFlows, checkProduct, pageOf, pagesOf, tabsPage, withWidthScript } from "./product.mjs";
 import { checkModel } from "./check-model.mjs";
 
 const RENDER = fileURLToPath(new URL("./render.sh", import.meta.url));
@@ -25,7 +25,7 @@ const box = (id, flow, extra = {}) => ({ id, lane: "l", col: 0, type: "backend",
   ...(flow ? { drilldowns: [{ href: `demo.simple.${flow}.html`, label: `Inside ${id}` }] } : {}), ...extra });
 const overview = (nodes) => ({ schema_version: 2, diagram_type: "workflow", meta: { output: "demo.simple.html", subtitle: "plan" }, lanes: [{ id: "l", label: "L" }], nodes, edges: [] });
 const page = (view, flow) => ({ schema_version: 2, diagram_type: "workflow", lanes: [{ id: "l", label: "L" }], edges: [],
-  meta: { output: `demo.${view}.${flow}.html`, subtitle: "plan", parentHref: `demo.${view}.html` },
+  meta: { output: `demo.${view}.${flow}.html`, subtitle: "plan", ...(view === "simple" ? { parentHref: "demo.simple.html" } : {}) },
   nodes: [box(`${flow}-step`, null, { tag: "bash" })], cards });
 
 // A folder holding the given models; returns the overview's path.
@@ -65,7 +65,7 @@ test("every overview box links to a flow that has a Simple and an Advanced page 
   for (const want of [
     /box "c" is a flow, so it must link to its Simple page/,
     /two boxes link to the flow "gather"/,
-    /demo\.advanced\.gather\.workflow\.json: meta\.parentHref must be "demo\.advanced\.html"/,
+    /demo\.advanced\.gather\.workflow\.json: remove meta\.parentHref/,
     /box "d" needs demo\.advanced\.seed\.workflow\.json/,
     /demo\.advanced\.old\.workflow\.json: no overview box links to the flow "old"/,
   ]) assert.ok(problems.some((p) => want.test(p)), `${want} not in:\n${problems.join("\n")}`);
@@ -82,12 +82,10 @@ test("all pages are drawn from code, or all from a plan", () => {
   assert.ok(checkProduct(mixed, JSON.parse(readFileSync(mixed, "utf8"))).some((p) => /drawn from a plan, so this page cannot cite code/.test(p)));
 });
 
-test("the Advanced overview is the same diagram linking to the Advanced pages", () => {
-  const o = overview([box("a", "gather")]);
-  const adv = advancedOverview(o, "demo");
-  assert.equal(adv.meta.output, "demo.advanced.html");
-  assert.equal(adv.nodes[0].drilldowns[0].href, "demo.advanced.gather.html");
-  assert.equal(o.nodes[0].drilldowns[0].href, "demo.simple.gather.html", "the overview itself is not changed");
+test("the Advanced tab's flows follow the overview's box order", () => {
+  const o = overview([box("b", "publish"), box("a", "gather")]);
+  assert.deepEqual(advancedFlows(o, "demo"), [{ flow: "publish", label: "b" }, { flow: "gather", label: "a" }]);
+  assert.deepEqual(advancedFlows(overview([]), "demo"), []);
 });
 
 test("check-model knows page names; Simple pages skip the detailed-view content rules", () => {
@@ -98,7 +96,7 @@ test("check-model knows page names; Simple pages skip the detailed-view content 
   const adv = page("advanced", "gather");
   delete adv.cards;
   assert.ok(checkModel("x/demo.advanced.gather.workflow.json", adv).some((p) => /4 rules cards/.test(p)));
-  assert.ok(checkModel("x/demo.advanced.workflow.json", { ...adv, meta: { output: "demo.advanced.html" } }).some((p) => /no model of its own/.test(p)));
+  assert.ok(checkModel("x/demo.advanced.workflow.json", { ...adv, meta: { output: "demo.advanced.html" } }).some((p) => /no Advanced overview/.test(p)));
 });
 
 // A stand-in Archify that writes each page and records what it rendered.
@@ -145,21 +143,21 @@ test("render.sh renders a whole product, with coverage across every page", () =>
   assert.equal(r.status, 0, r.stderr);
   const rendered = readFileSync(join(archify, "rendered"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.deepEqual(rendered.map((x) => x.out), [
-    "demo.simple.html", "demo.advanced.html",
+    "demo.simple.html",
     "demo.simple.gather.html", "demo.advanced.gather.html", "demo.simple.publish.html", "demo.advanced.publish.html",
   ]);
   assert.equal(rendered[0].subtitle, "plan 2 of 2 parts drawn.", "deploy.sh is drawn only on the publish pages, and still counts");
-  assert.equal(rendered[1].subtitle, "plan 2 of 2 parts drawn.");
-  assert.deepEqual(rendered[1].hrefs, ["demo.advanced.gather.html", "demo.advanced.publish.html"]);
   assert.deepEqual(rendered[0].hrefs, ["demo.simple.gather.html", "demo.simple.publish.html"]);
-  assert.ok(readdirSync(join(repo, "flowchart")).includes("demo.advanced.html"));
+  assert.ok(!readdirSync(join(repo, "flowchart")).includes("demo.advanced.html"), "no Advanced overview");
 
   // <name>.html shows both views as tabs; every page carries the shared-width script once
   const tabs = readFileSync(join(repo, "flowchart", "demo.html"), "utf8");
   assert.match(tabs, /src="demo\.simple\.html"/);
-  assert.match(tabs, /src="demo\.advanced\.html"/);
+  assert.match(tabs, /id="advanced"[^>]*src="demo\.advanced\.gather\.html"/, "Advanced opens on the first flow");
+  assert.match(tabs, /data-src="demo\.advanced\.gather\.html" aria-pressed="true">a</);
+  assert.match(tabs, /data-src="demo\.advanced\.publish\.html" aria-pressed="false">b</);
   assert.match(tabs, /<title>demo<\/title>/, "no meta.title: the product name");
-  for (const p of ["demo.simple", "demo.advanced", "demo.simple.gather", "demo.advanced.gather", "demo.simple.publish", "demo.advanced.publish"]) {
+  for (const p of ["demo.simple", "demo.simple.gather", "demo.advanced.gather", "demo.simple.publish", "demo.advanced.publish"]) {
     const html = readFileSync(join(repo, "flowchart", `${p}.html`), "utf8");
     assert.equal(html.split('id="flowchart-frame-width"').length - 1, 1, p);
   }
