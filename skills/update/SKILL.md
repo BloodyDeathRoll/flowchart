@@ -60,7 +60,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
    For a product, render once from its overview:
    `flowchart/<name>.simple.workflow.json`. A new flow gets a box on the
    overview and its Simple and Advanced pages (`model.md`, "Pages"), written
-   and cited as in step 6 of `/flowchart:adopt`.
+   and cited as in step 6 of
+   `${CLAUDE_PLUGIN_ROOT}/skills/adopt/SKILL.md`.
 
    Fix failures as the message says. A coverage failure names a new part of
    the product: draw it in a box, citing its file and line, or add it to
