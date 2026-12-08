@@ -5,7 +5,7 @@
 // Reads tracked files only, and skips vendored and example code. Fails on an empty inventory or a stack it has no
 // rules for, so a product it can't read never passes at 0 of 0.
 //
-//   node scripts/inventory.mjs [repo-root] [--json]
+//   node scripts/inventory.mjs [repo-root] [--rev=<commit>] [--json]
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, dirname, join, posix } from "node:path";
@@ -42,7 +42,10 @@ const MAX_BYTES = 1024 * 1024;
 const VENDORED = /(^|\/)(node_modules|vendor|third_party|examples?)\//;
 
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
-const entry = (kind, name, file, line) => ({ id: `${kind}:${name}`, kind, name, file, line });
+// `match` says what a box must cite to draw the part (references/coverage.md):
+// "line" its own line, "file" any line of its file, "folder" any file in `folder`.
+const entry = (kind, name, file, line, match = "line", folder) =>
+  ({ id: `${kind}:${name}`, kind, name, file, line, match, ...(folder ? { folder } : {}) });
 
 // Each rule takes (files, read) and returns entries. `read` returns the text
 // of a tracked file, or "" when it is binary or too large.
@@ -67,12 +70,17 @@ export const RULES = {
     const out = [];
     for (const f of files.filter((f) => (CRON_FILE.test(f) || CODE.test(f)) && !TEST.test(f))) {
       const anyLine = CRON_FILE.test(f);
+      const seen = new Map(); // a second identical schedule in one file gets " #2", and so on
       read(f).split("\n").forEach((l, i) => {
         // shell comments are skipped; in code files only a line that says "cron" counts
         if (anyLine ? /^\s*#/.test(l) : !/cron/i.test(l)) return;
         // a quoted schedule value counts in config files only; in code it is usually an example in a comment
         const m = l.match(CRON) || (anyLine && l.match(CRON_VALUE));
-        if (m) out.push(entry("cron", `${m[1].replace(/\s+/g, " ")} ${f}:${i + 1}`, f, i + 1));
+        if (!m) return;
+        const key = `${m[1].replace(/\s+/g, " ")} ${f}`;
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        out.push(entry("cron", n > 1 ? `${key} #${n}` : key, f, i + 1));
       });
     }
     return out;
@@ -84,7 +92,7 @@ export const RULES = {
       .map((f) => {
         const t = read(f);
         const m = t.match(/^name:\s*(.+)$/m);
-        return entry("ci", basename(f), f, m ? lineOf(t, m.index) : 1);
+        return entry("ci", basename(f), f, m ? lineOf(t, m.index) : 1, "file");
       });
   },
   // Next.js app and pages routers, middleware
@@ -98,11 +106,11 @@ export const RULES = {
       const rel = root === "." ? f : f.slice(root.length + 1);
       const url = (p) => ("/" + p.split("/").filter((s) => !/^\(.*\)$/.test(s)).join("/")).replace(/\/index$/, "") || "/";
       let m;
-      if ((m = rel.match(/^(?:src\/)?app\/(?:(.*)\/)?route\.[cm]?[jt]sx?$/))) out.push(entry("route", url(m[1] || ""), f, 1));
-      else if ((m = rel.match(/^(?:src\/)?app\/(?:(.*)\/)?page\.[cm]?[jt]sx?$/))) out.push(entry("page", url(m[1] || ""), f, 1));
-      else if ((m = rel.match(/^(?:src\/)?pages\/(api\/.*)\.[cm]?[jt]sx?$/))) out.push(entry("route", url(m[1]), f, 1));
-      else if ((m = rel.match(/^(?:src\/)?pages\/(?!_)(.*)\.[cm]?[jt]sx?$/))) out.push(entry("page", url(m[1]), f, 1));
-      else if (/^(?:src\/)?(middleware|proxy|instrumentation)\.[cm]?[jt]s$/.test(rel)) out.push(entry("middleware", f, f, 1));
+      if ((m = rel.match(/^(?:src\/)?app\/(?:(.*)\/)?route\.[cm]?[jt]sx?$/))) out.push(entry("route", url(m[1] || ""), f, 1, "file"));
+      else if ((m = rel.match(/^(?:src\/)?app\/(?:(.*)\/)?page\.[cm]?[jt]sx?$/))) out.push(entry("page", url(m[1] || ""), f, 1, "file"));
+      else if ((m = rel.match(/^(?:src\/)?pages\/(api\/.*)\.[cm]?[jt]sx?$/))) out.push(entry("route", url(m[1]), f, 1, "file"));
+      else if ((m = rel.match(/^(?:src\/)?pages\/(?!_)(.*)\.[cm]?[jt]sx?$/))) out.push(entry("page", url(m[1]), f, 1, "file"));
+      else if (/^(?:src\/)?(middleware|proxy|instrumentation)\.[cm]?[jt]s$/.test(rel)) out.push(entry("middleware", f, f, 1, "file"));
     }
     return out;
   },
@@ -117,7 +125,7 @@ export const RULES = {
         const root = m[1] || ".";
         return pkgs.has(root) && !next.includes(root);
       })
-      .map((f) => entry("route", f.replace(/\.[cm]?[jt]s$/, ""), f, 1));
+      .map((f) => entry("route", f.replace(/\.[cm]?[jt]s$/, ""), f, 1, "file"));
   },
   // Express, Hono, Flask, FastAPI style route declarations
   routeDecls(files, read) {
@@ -190,7 +198,7 @@ export const RULES = {
   scriptFolders(files, read, executables) {
     const inFolder = (f) => /(^|\/)(scripts|bin)\/[^/]+$/.test(f) && (CODE.test(f) || !/\.[^/]+$/.test(basename(f)));
     const runnable = (f) => executables.has(f) && !/^tools\/|(^|\/)\.(?!github\/)[^/]+\/|(^|\/)(gradlew|mvnw)(\.bat)?$/.test(f);
-    return files.filter((f) => !TEST.test(f) && (inFolder(f) || runnable(f))).map((f) => entry("script", f, f, 1));
+    return files.filter((f) => !TEST.test(f) && (inFolder(f) || runnable(f))).map((f) => entry("script", f, f, 1, "file"));
   },
   // one entry per tool in a top-level tools/ folder
   tools(files) {
@@ -201,7 +209,7 @@ export const RULES = {
     }
     return [...byTool].map(([name, fs]) => {
       const main = fs.find((f) => /\/README\.md$/i.test(f)) || fs.find((f) => CODE.test(f)) || fs[0];
-      return entry("tool", name, main, 1);
+      return entry("tool", name, main, 1, "folder", `tools/${name}`);
     });
   },
   // compose services, Procfile processes, Dockerfiles, Workers, systemd units
@@ -223,12 +231,12 @@ export const RULES = {
           const m = l.match(/^([\w-]+):/);
           if (m) out.push(entry("service", `${m[1]} ${f}`, f, i + 1));
         });
-      } else if (/^Dockerfile/.test(b)) out.push(entry("service", f, f, 1));
+      } else if (/^Dockerfile/.test(b)) out.push(entry("service", f, f, 1, "file"));
       else if (b === "wrangler.toml") {
         const t = read(f);
         const m = t.match(/^name\s*=\s*"([^"]+)"/m);
-        out.push(entry("service", m ? m[1] : f, f, m ? lineOf(t, m.index) : 1));
-      } else if (/\.(service|timer)$/.test(b)) out.push(entry(b.endsWith(".timer") ? "cron" : "service", f, f, 1));
+        out.push(entry("service", m ? m[1] : f, f, m ? lineOf(t, m.index) : 1, "folder", dirname(f)));
+      } else if (/\.(service|timer)$/.test(b)) out.push(entry(b.endsWith(".timer") ? "cron" : "service", f, f, 1, "file"));
     }
     return out;
   },
@@ -236,8 +244,8 @@ export const RULES = {
   hooks(files, read) {
     const out = files
       .filter((f) => /^(\.githooks|\.husky|\.git-hooks)\/[^_][^/]*$/.test(f))
-      .map((f) => entry("hook", f, f, 1));
-    for (const f of files.filter((f) => f === ".pre-commit-config.yaml")) out.push(entry("hook", f, f, 1));
+      .map((f) => entry("hook", f, f, 1, "file"));
+    for (const f of files.filter((f) => f === ".pre-commit-config.yaml")) out.push(entry("hook", f, f, 1, "file"));
     for (const f of files.filter((f) => /(^|\/)hooks\/hooks\.json$/.test(f))) {
       const t = read(f);
       for (const m of t.matchAll(/"(PreToolUse|PostToolUse|Stop|SubagentStop|SessionStart|SessionEnd|UserPromptSubmit|Notification|PreCompact)"\s*:/g)) {
@@ -252,7 +260,7 @@ export const RULES = {
     return files
       .filter((f) => basename(f) === "index.html" && !TEST.test(f))
       .filter((f) => ["vite.config.ts", "vite.config.js", "vite.config.mjs", "webpack.config.js", ".parcelrc"].some((c) => set.has(posix.join(dirname(f), c))))
-      .map((f) => entry("app", `web app ${dirname(f)}`, f, 1));
+      .map((f) => entry("app", `web app ${dirname(f)}`, f, 1, "folder", dirname(f)));
   },
   // Android components
   android(files, read) {
@@ -269,11 +277,11 @@ export const RULES = {
   claude(files) {
     return files
       .filter((f) => /(^|\/)skills\/[^/]+\/SKILL\.md$|(^|\/)(commands|agents)\/[^/]+\.md$/.test(f) && /(^|\/)(\.claude\/)?(skills|commands|agents)\//.test(f))
-      .map((f) => entry("skill", f.replace(/\/SKILL\.md$/, "").replace(/\.md$/, ""), f, 1));
+      .map((f) => entry("skill", f.replace(/\/SKILL\.md$/, "").replace(/\.md$/, ""), f, 1, "file"));
   },
   // playbook and runbook docs
   docs(files) {
-    return files.filter((f) => /\.md$/i.test(f) && /playbook|runbook/i.test(basename(f))).map((f) => entry("doc", f, f, 1));
+    return files.filter((f) => /\.md$/i.test(f) && /playbook|runbook/i.test(basename(f))).map((f) => entry("doc", f, f, 1, "file"));
   },
 };
 
@@ -295,9 +303,40 @@ export function inventoryOf(all, read, executables = new Set()) {
   return { entries, unknown, skipped: all.length - files.length };
 }
 
-export function inventory(root) {
+const git = (root, args, opts = {}) =>
+  execFileSync("git", ["-C", root, ...args], { maxBuffer: 1024 * 1024 * 1024, ...opts });
+// Files a rule may read; every other file is judged by its path alone.
+const READ = /\.(sh|bash|py|mjs|cjs|js|ts|mts|cts|ya?ml|toml|json|xml|cron)$|(^|\/)(Procfile|crontab|Dockerfile)[^/]*$/;
+
+// The inventory of the working tree, or of commit `rev` when given (read from
+// git objects, so no checkout is needed).
+export function inventory(root, rev) {
+  const text = (b) => (b.length > MAX_BYTES || b.includes(0) ? "" : b.toString("utf8"));
+  if (rev) {
+    // "<mode> blob <sha>\t<path>"
+    const rows = git(root, ["ls-tree", "-r", "-z", "--full-tree", rev], { encoding: "utf8" })
+      .split("\0").filter(Boolean)
+      .map((l) => { const [meta, path] = [l.slice(0, l.indexOf("\t")), l.slice(l.indexOf("\t") + 1)]; const [mode, , sha] = meta.split(" "); return { mode, sha, path }; })
+      .filter((r) => r.mode !== "160000");
+    const wanted = rows.filter((r) => READ.test(r.path) && !VENDORED.test(r.path));
+    const blobs = new Map();
+    if (wanted.length) {
+      // one cat-file process for every blob: "<sha> blob <size>\n<bytes>\n" each
+      const out = git(root, ["cat-file", "--batch"], { input: wanted.map((r) => r.sha).join("\n") + "\n" });
+      let at = 0;
+      for (const r of wanted) {
+        const nl = out.indexOf(10, at);
+        const header = out.toString("utf8", at, nl);
+        const size = Number(header.split(" ")[2]);
+        if (!Number.isFinite(size)) throw new Error(`git cat-file: unexpected "${header}" for ${r.path}`);
+        blobs.set(r.path, text(out.subarray(nl + 1, nl + 1 + size)));
+        at = nl + 1 + size + 1;
+      }
+    }
+    return inventoryOf(rows.map((r) => r.path), (f) => blobs.get(f) || "", new Set(rows.filter((r) => r.mode === "100755").map((r) => r.path)));
+  }
   // "<mode> <object> <stage>\t<path>" per tracked file; 100755 is executable
-  const staged = execFileSync("git", ["-C", root, "ls-files", "-s", "-z"], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 })
+  const staged = git(root, ["ls-files", "-s", "-z"], { encoding: "utf8" })
     .split("\0")
     .filter(Boolean)
     .map((l) => [l.slice(0, 6), l.slice(l.indexOf("\t") + 1)]);
@@ -305,14 +344,12 @@ export function inventory(root) {
   const executables = new Set(staged.filter(([mode]) => mode === "100755").map(([, f]) => f));
   const cache = new Map();
   const read = (f) => {
-    if (cache.has(f)) return cache.get(f);
-    let text = "";
-    try {
-      const b = readFileSync(join(root, f));
-      if (b.length <= MAX_BYTES && !b.includes(0)) text = b.toString("utf8");
-    } catch {}
-    cache.set(f, text);
-    return text;
+    if (!cache.has(f)) {
+      let t = "";
+      try { t = text(readFileSync(join(root, f))); } catch {}
+      cache.set(f, t);
+    }
+    return cache.get(f);
   };
   return inventoryOf(files, read, executables);
 }
@@ -320,9 +357,10 @@ export function inventory(root) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const root = args.find((a) => !a.startsWith("--")) || ".";
+  const rev = (args.find((a) => a.startsWith("--rev=")) || "").slice(6) || undefined;
   let result;
   try {
-    result = inventory(root);
+    result = inventory(root, rev);
   } catch (e) {
     console.error(`inventory: ${root} is not a git repository (${e.message.split("\n")[0]})`);
     process.exit(2);

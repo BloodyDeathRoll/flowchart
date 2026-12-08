@@ -14,6 +14,9 @@ is rendered from it and can be rebuilt at any time.
   hyphens, for example `rosa`.
 - A repo with more than one product keeps one model per product in the same
   `flowchart/` folder.
+- `<name>.coverage.json` beside the model names the parts of the product
+  that are not drawn, each with a reason (`coverage.md`). Commit it with the
+  model.
 - Every change to the flowchart is a change to the model, so it shows up as a
   git diff and is reviewed with the code.
 - The page is committed too, about 1 MB, so anyone can open the flowchart

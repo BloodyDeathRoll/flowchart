@@ -75,12 +75,14 @@ test("crons in shell, in a code comment that says cron, and in workflows", () =>
   }, ["deploy/setup.sh"]);
   const got = ids(dir);
   for (const want of [
-    "cron:20 2,8,14,20 * * * deploy/setup.sh:3 @deploy/setup.sh:3",
-    "cron:17 * * * * deploy/watch.py:2 @deploy/watch.py:2",
+    "cron:20 2,8,14,20 * * * deploy/setup.sh @deploy/setup.sh:3",
+    "cron:17 * * * * deploy/watch.py @deploy/watch.py:2",
     "ci:nightly.yml @.github/workflows/nightly.yml:1",
     "script:deploy/setup.sh @deploy/setup.sh:1",
   ]) assert.ok(got.includes(want), `${want} missing from:\n${got.join("\n")}`);
   assert.equal(got.filter((g) => g.startsWith("cron:")).length, 3, got.join("\n"));
+  const twice = ids(repo({ "c.sh": "0 1 * * * a\n0 1 * * * b\n" }));
+  assert.deepEqual(twice.filter((g) => g.startsWith("cron:")), ["cron:0 1 * * * c.sh @c.sh:1", "cron:0 1 * * * c.sh #2 @c.sh:2"]);
 });
 
 test("scripts, tools, services, hooks, apps, skills and playbooks", () => {
@@ -180,4 +182,24 @@ test("review cases: index pages, same command in two files, client calls, key or
   assert.ok(!got.some((g) => g.includes("vendor/")), "vendored scripts are not parts");
   assert.ok(!got.some((g) => /GET env/.test(g)), "a settings read is not a route");
   assert.equal(inventory(dir).skipped, 2, "the example and vendored files are counted as skipped");
+});
+
+test("--rev reads a past commit from git objects, and each entry says what a box must cite", () => {
+  const dir = repo({ "tools/seed/run.py": "", "scripts/a.sh": "", "x/cli.py": 'sub.add_parser("run")\n' });
+  execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "one"]);
+  const first = execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  writeFileSync(join(dir, "x/cli.py"), '\n\nsub.add_parser("run")\nsub.add_parser("new")\n');
+  execFileSync("git", ["-C", dir, "add", "-A"]);
+  execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "two"]);
+
+  const old = inventory(dir, first).entries;
+  assert.deepEqual(old.filter((e) => e.kind === "cli").map((e) => [e.id, e.line]), [["cli:run x/cli.py", 1]]);
+  const now = inventory(dir).entries;
+  assert.deepEqual(now.filter((e) => e.kind === "cli").map((e) => [e.id, e.line]), [["cli:run x/cli.py", 3], ["cli:new x/cli.py", 4]]);
+
+  const by = Object.fromEntries(now.map((e) => [e.id, e]));
+  assert.equal(by["cli:run x/cli.py"].match, "line");
+  assert.equal(by["script:scripts/a.sh"].match, "file");
+  assert.equal(by["tool:seed"].match, "folder");
+  assert.equal(by["tool:seed"].folder, "tools/seed");
 });
