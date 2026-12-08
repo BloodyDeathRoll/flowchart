@@ -31,6 +31,18 @@ In the project's folder:
 
 ```sh
 claude plugin enable flowchart@flowchart --scope project
+git add .claude/settings.json
+git commit -m "Turn on Flowchart" .claude/settings.json
+```
+
+The commit is what turns it on everywhere: in the project folder, in every
+new git worktree or Paradev workspace of the project, and for teammates who
+did the install above. If git says `.claude/settings.json` is ignored, change
+`.claude/` in `.gitignore` to these two lines, then run the commands again:
+
+```text
+.claude/*
+!.claude/settings.json
 ```
 
 Then start Claude Code in that project:
@@ -38,8 +50,7 @@ Then start Claude Code in that project:
 1. Type `/flowchart:adopt` if the project already has code, or
    `/flowchart:init` if it is new and only has a plan.
 2. Open `flowchart/<name>.html` in your browser to see the diagram.
-3. Commit the `flowchart/` folder and `.claude/settings.json` with your code.
-   Teammates who did the install above then have it on in this project too.
+3. Commit the `flowchart/` folder with your code.
 
 From now on, when you commit code that the diagram shows, Claude updates the
 diagram at the end of its next reply. To update it right away, type
@@ -49,7 +60,11 @@ To turn it off in that project:
 
 ```sh
 claude plugin disable flowchart@flowchart --scope project
+git commit -m "Turn off Flowchart" .claude/settings.json
 ```
+
+A workspace created before the commit gets the change when its branch
+takes in that commit (merge or rebase).
 
 ## More
 
