@@ -5,8 +5,11 @@ description: Bring a product's living flowchart up to date with the code after c
 
 # Update the flowchart
 
-Bring `flowchart/<name>.workflow.json` from its pinned commit to `HEAD`,
-changing only what the commits touched, and render it again.
+Bring the flowchart in `flowchart/` from its pinned commit to `HEAD`,
+changing only what the commits touched, and render it again. The flowchart is
+one model, `<name>.workflow.json`, or a product's pages
+(`references/model.md`, "Pages"): then every page is updated to the same
+commit, and the product is rendered from its overview.
 
 ## Before you start
 
@@ -15,9 +18,10 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
 
 ## Steps
 
-1. **Find the model.** Every `flowchart/*.workflow.json` in the repo. If
+1. **Find the models.** Every `flowchart/*.workflow.json` in the repo. If
    there is none, tell the user to run `/flowchart:init` or `/flowchart:adopt`
-   and stop.
+   and stop. For a product's pages, run steps 2 to 4 on every page, so all of
+   them reach the same commit.
 2. **See what changed:**
 
    ```sh
@@ -51,6 +55,10 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
    ```sh
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/render.sh" flowchart/<name>.workflow.json
    ```
+
+   For a product, render once from its overview:
+   `flowchart/<name>.simple.workflow.json`. A new flow gets a box on the
+   overview and its Simple and Advanced pages (`model.md`, "Pages").
 
    Fix failures as the message says. A coverage failure names a new part of
    the product: draw it in a box, citing its file and line, or add it to
