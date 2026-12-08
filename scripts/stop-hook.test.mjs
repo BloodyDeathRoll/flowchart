@@ -29,7 +29,7 @@ function repo() {
   const commit = (file, text) => {
     mkdirSync(join(dir, file, ".."), { recursive: true });
     writeFileSync(join(dir, file), text);
-    g("add", "-A");
+    g("add", "-A"); // stages new files, and any coverage file a test wrote
     g("commit", "-qm", file);
   };
   return { dir, commit };
@@ -166,7 +166,6 @@ test("a part whose lines only moved is not new", () => {
   const r = repo();
   try {
     r.commit("Procfile", "web: node a.js\n");
-    decide({ cwd: r.dir }); // records this HEAD
     r.commit("Procfile", "# web server\n\nweb: node a.js\n");
     assert.deepEqual(newParts(r.dir, "HEAD~1", "HEAD", [], []), []);
   } finally {

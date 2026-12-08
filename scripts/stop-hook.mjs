@@ -2,8 +2,8 @@
 // Stop hook (references/update.md): at the end of each Claude turn, asks
 // Claude to run the update skill when commits since a model's pin changed a
 // file the model draws, or added a part of the product (scripts/inventory.mjs)
-// that no box draws and the coverage file does not list. Checks each HEAD once, so it asks at most once per
-// HEAD. FLOWCHART_HOOK=off disables it. It never fails the turn: any error
+// that no box draws and the coverage file does not list. Checks each HEAD
+// once, so it asks at most once per HEAD. FLOWCHART_HOOK=off disables it. It never fails the turn: any error
 // means no ask.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -63,6 +63,9 @@ export function decide({ cwd, stop_hook_active: active }, check = changes, parts
     if (r.status !== "behind" && r.status !== "diverged") continue;
     const drawn = r.citedChanged ?? [];
     if (drawn.length > 0) behind.push(`flowchart/${file} (${list(drawn)})`);
+    // A product's pages share one pin (coverage.mjs fails otherwise), so the
+    // first page's pin stands for them all. `diverged` means the pin still
+    // exists: changes() reports a pin git has dropped as `missing`.
     const cov = coverageFile(path);
     const p = products.get(cov) ?? products.set(cov, { pin: doc.meta.repository.revision, models: [] }).get(cov);
     p.models.push(doc);
@@ -70,6 +73,7 @@ export function decide({ cwd, stop_hook_active: active }, check = changes, parts
   const added = [];
   for (const [cov, { pin, models }] of products) {
     try {
+      // a malformed coverage file throws here and is retried each turn; render reports it
       const notDrawn = existsSync(cov) ? JSON.parse(readFileSync(cov, "utf8")).notDrawn ?? [] : [];
       const ids = parts(root, pin, head, models, Array.isArray(notDrawn) ? notDrawn : []);
       if (ids.length > 0) added.push(`${basename(cov, ".coverage.json")} (${list(ids)})`);
@@ -90,7 +94,7 @@ export function decide({ cwd, stop_hook_active: active }, check = changes, parts
   if (behind.length > 0) what.push(`commits since the pinned commit changed files these models draw: ${behind.join("; ")}`);
   if (added.length > 0) what.push(`commits added parts that no box draws yet: ${added.join("; ")}`);
   return (
-    `Flowchart: ${what.join(". Also, ")}. ` +
+    `Flowchart: ${what.join("; also, ")}. ` +
     "Run the flowchart update skill (/flowchart:update) now, then finish. " +
     "If the user does not want it now, finish without it; this reminder will not repeat for this commit."
   );
