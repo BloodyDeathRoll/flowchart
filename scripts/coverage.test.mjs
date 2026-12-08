@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAX_RANGE, coverage, draws, summary } from "./coverage.mjs";
+import { MAX_RANGE, coverage, coverageFile, draws, summary } from "./coverage.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "coverage.mjs");
 const line = (file, l) => ({ id: `cli:x ${file}:${l}`, file, line: l, match: "line" });
@@ -112,4 +112,10 @@ test("the CLI: plan models pass, mixed pins and a broken coverage file fail", ()
   assert.equal(run([a]).status, 1);
   writeFileSync(join(dir, "flowchart", "demo.coverage.json"), JSON.stringify({ notDrawn: {} }));
   assert.match(run([a]).stderr, /needs a "notDrawn" array/);
+});
+
+test("the coverage file is named after the product, whichever page is given", () => {
+  assert.equal(coverageFile("f/rosa.workflow.json"), "f/rosa.coverage.json");
+  assert.equal(coverageFile("f/rosa.simple.workflow.json"), "f/rosa.coverage.json");
+  assert.equal(coverageFile("f/rosa.advanced.seed.workflow.json"), "f/rosa.coverage.json");
 });

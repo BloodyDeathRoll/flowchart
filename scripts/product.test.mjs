@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { advancedOverview, checkProduct, pageOf, pagesOf } from "./product.mjs";
+import { advancedOverview, checkProduct, pageOf, pagesOf, tabsPage, withWidthScript } from "./product.mjs";
 import { checkModel } from "./check-model.mjs";
 
 const RENDER = fileURLToPath(new URL("./render.sh", import.meta.url));
@@ -154,9 +154,28 @@ test("render.sh renders a whole product, with coverage across every page", () =>
   assert.deepEqual(rendered[0].hrefs, ["demo.simple.gather.html", "demo.simple.publish.html"]);
   assert.ok(readdirSync(join(repo, "flowchart")).includes("demo.advanced.html"));
 
+  // <name>.html shows both views as tabs; every page carries the shared-width script once
+  const tabs = readFileSync(join(repo, "flowchart", "demo.html"), "utf8");
+  assert.match(tabs, /src="demo\.simple\.html"/);
+  assert.match(tabs, /src="demo\.advanced\.html"/);
+  assert.match(tabs, /<title>demo<\/title>/, "no meta.title: the product name");
+  for (const p of ["demo.simple", "demo.advanced", "demo.simple.gather", "demo.advanced.gather", "demo.simple.publish", "demo.advanced.publish"]) {
+    const html = readFileSync(join(repo, "flowchart", `${p}.html`), "utf8");
+    assert.equal(html.split('id="flowchart-frame-width"').length - 1, 1, p);
+  }
+
   const flowPage = spawnSync("bash", [RENDER, join(repo, "flowchart", "demo.simple.gather.workflow.json")], {
     encoding: "utf8", cwd: home, env: { PATH: process.env.PATH, HOME: home, ARCHIFY_DIR: archify },
   });
   assert.equal(flowPage.status, 1);
   assert.match(flowPage.stderr, /render its product from <name>\.simple\.workflow\.json/);
+});
+
+test("the tabs page escapes the title; the width script goes in once, before </body>", () => {
+  const html = tabsPage({ meta: { title: 'Rosa <&> "surf"' } }, "rosa");
+  assert.match(html, /<title>Rosa &lt;&amp;&gt; &quot;surf&quot;<\/title>/);
+  assert.match(html, /src="rosa\.simple\.html"/);
+  const once = withWidthScript("<html><body><p>x</p></body></html>");
+  assert.ok(once.indexOf('id="flowchart-frame-width"') < once.indexOf("</body>"));
+  assert.equal(withWidthScript(once), once);
 });

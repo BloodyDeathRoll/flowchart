@@ -1,0 +1,27 @@
+<script id="flowchart-frame-width">
+// Added by flowchart: inside the tab page, report this page's width and take the shared one.
+// postMessage works between local files too, where reading another frame's page is blocked.
+(function () {
+  if (window.parent === window) return;
+  var root = document.documentElement;
+  function report() {
+    var c = document.querySelector(".container");
+    if (!c) return;
+    window.parent.postMessage({ flowchart: "width", w: c.getBoundingClientRect().width,
+      shell: root.style.getPropertyValue("--archify-reader-width") }, "*");
+  }
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (e.source !== window.parent || !d || d.flowchart !== "apply" || !(d.w > 0)) return;
+    var st = document.getElementById("flowchart-width");
+    if (!st) { st = document.createElement("style"); st.id = "flowchart-width"; document.head.appendChild(st); }
+    var shell = /^\d+(\.\d+)?px$/.test(d.shell || "") ? " :root { --archify-reader-width: " + d.shell + " !important; }" : "";
+    st.textContent = ".container { max-width: " + Number(d.w).toFixed(2) + "px !important; margin-left: auto !important; margin-right: auto !important; }" + shell;
+  });
+  window.addEventListener("load", function () {
+    var c = document.querySelector(".container");
+    if (c && window.ResizeObserver) new ResizeObserver(report).observe(c);
+    report();
+  });
+})();
+</script>

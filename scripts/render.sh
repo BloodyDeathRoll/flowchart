@@ -4,8 +4,8 @@
 #        scripts/render.sh <dir>/<name>.simple.workflow.json [output dir]
 # The first form renders one model; output defaults to <dir>/<name>.html.
 # The second renders a whole product: the overview, every flow's Simple and
-# Advanced page, and the Advanced overview (references/model.md, "Pages");
-# output defaults to <dir>. A model traced from code is checked
+# Advanced page, the Advanced overview, and <name>.html showing both views as
+# tabs (references/model.md, "Pages"); output defaults to <dir>. A model traced from code is checked
 # against the git repo it lives in; FLOWCHART_REPO_ROOT overrides that repo.
 # It must also cover every part of the product (scripts/coverage.mjs).
 set -euo pipefail
@@ -95,3 +95,5 @@ draw "$TMP/$PRODUCT.advanced.workflow.json" "$OUT/$PRODUCT.advanced.html"
 for m in "${MODELS[@]:1}"; do
   draw "$m" "$OUT/$(basename "$m" .workflow.json).html"
 done
+# <name>.html: both views as tabs, every page sharing one width
+node "$HERE/product.mjs" tabs "$MODEL" "$OUT"

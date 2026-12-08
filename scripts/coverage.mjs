@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inventory } from "./inventory.mjs";
+import { pageOf } from "./product.mjs";
 
 // A cited range longer than this many lines covers no line-level part: one box
 // citing a whole file must not count as drawing every command in it.
@@ -58,8 +59,10 @@ export const summary = ({ drawn, listed, missing }) => {
   return `${drawn.length} of ${total} parts drawn` + (listed.length ? `, ${listed.length} not drawn on purpose` : "");
 };
 
+// <dir>/<name>.coverage.json, named after the product, whichever of its pages is given.
 export function coverageFile(modelPath) {
-  return join(dirname(modelPath), basename(modelPath, ".workflow.json") + ".coverage.json");
+  const name = pageOf(modelPath)?.name ?? basename(modelPath, ".workflow.json");
+  return join(dirname(modelPath), `${name}.coverage.json`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
