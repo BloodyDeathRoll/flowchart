@@ -1,6 +1,6 @@
 {
   "name": "flowchart",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Keeps a living flowchart of a product: starts from a plan or an existing codebase, then updates it with every code change. Renders with Archify.",
   "author": {
     "name": "BloodyDeathRoll",
