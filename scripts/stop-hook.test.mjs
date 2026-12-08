@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decide } from "./stop-hook.mjs";
+import { decide, newParts } from "./stop-hook.mjs";
 
 const HOOK = fileURLToPath(new URL("./stop-hook.mjs", import.meta.url));
 
@@ -27,8 +27,10 @@ function repo() {
   g("add", "-A");
   g("commit", "-qm", "model");
   const commit = (file, text) => {
+    mkdirSync(join(dir, file, ".."), { recursive: true });
     writeFileSync(join(dir, file), text);
-    g("commit", "-qam", file);
+    g("add", "-A"); // stages new files, and any coverage file a test wrote
+    g("commit", "-qm", file);
   };
   return { dir, commit };
 }
@@ -130,6 +132,68 @@ test("a git error with nothing else to ask leaves the HEAD unrecorded, so the ne
     assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), false); // retried next turn
     assert.equal(decide({ cwd: r.dir }), null); // the next turn checks, finds nothing drawn changed
     assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), true);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("asks when a commit adds a part no box draws, naming it", () => {
+  const r = repo();
+  try {
+    r.commit("Procfile", "web: node a.js\n");
+    assert.match(decide({ cwd: r.dir }), /added parts that no box draws yet: demo \(service:web Procfile\).*\/flowchart:update/);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("quiet when the new part is listed as not drawn, or already drawn by a box", () => {
+  const r = repo();
+  try {
+    writeFileSync(join(r.dir, "flowchart", "demo.coverage.json"), JSON.stringify({ notDrawn: [{ id: "service:web Procfile", reason: "dev only" }] }));
+    r.commit("Procfile", "web: node a.js\n");
+    assert.equal(decide({ cwd: r.dir }), null);
+    const drawn = { nodes: [{ id: "w", sources: [{ path: "scripts/go.sh", line: 1 }] }] };
+    r.commit("scripts/go.sh", "#!/bin/sh\necho\n");
+    assert.deepEqual(newParts(r.dir, "HEAD~1", "HEAD", [drawn], []), []);
+    assert.deepEqual(newParts(r.dir, "HEAD~1", "HEAD", [], []), ["script:scripts/go.sh"]);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("a part whose lines only moved is not new", () => {
+  const r = repo();
+  try {
+    r.commit("Procfile", "web: node a.js\n");
+    r.commit("Procfile", "# web server\n\nweb: node a.js\n");
+    assert.deepEqual(newParts(r.dir, "HEAD~1", "HEAD", [], []), []);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("a failed inventory with nothing else to ask leaves the HEAD unrecorded", () => {
+  const r = repo();
+  try {
+    r.commit("other.txt", "y\n");
+    const failing = () => {
+      throw new Error("git: transient failure");
+    };
+    assert.equal(decide({ cwd: r.dir }, undefined, failing), null);
+    assert.equal(existsSync(join(r.dir, ".git", "flowchart-hook")), false);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
+
+test("no part check for a product with a page that could not be read", () => {
+  const r = repo();
+  try {
+    // demo.simple pages share the coverage file demo.coverage.json with demo.workflow.json
+    writeFileSync(join(r.dir, "flowchart", "demo.simple.workflow.json"), "<<<<<<< conflict");
+    r.commit("Procfile", "web: node a.js\n");
+    assert.equal(decide({ cwd: r.dir }), null);
   } finally {
     rmSync(r.dir, { recursive: true });
   }
