@@ -10,7 +10,7 @@
 //   node scripts/product.mjs pages <overview>       prints every model of the product, overview first
 //   node scripts/product.mjs advanced <overview> <out.workflow.json>
 //                                                    writes the Advanced overview model
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,7 +37,7 @@ export function flowsOf(overview, name) {
 }
 
 // Problems with the product's pages and their links, given the overview's path and model.
-export function checkProduct(overviewPath, overview, read = (p) => JSON.parse(readFileSync(p, "utf8")), exists = existsSync) {
+export function checkProduct(overviewPath, overview, read = (p) => JSON.parse(readFileSync(p, "utf8")), exists = existsSync, list = readdirSync) {
   const { name } = pageOf(overviewPath);
   const dir = dirname(overviewPath);
   const file = basename(overviewPath);
@@ -57,7 +57,16 @@ export function checkProduct(overviewPath, overview, read = (p) => JSON.parse(re
       let m;
       try { m = read(p); } catch (e) { problems.push(`${basename(p)}: ${e.message}`); continue; }
       if (m?.meta?.parentHref !== parent) problems.push(`${basename(p)}: meta.parentHref must be "${parent}", the overview it opens from`);
+      // a product is drawn from code or from a plan as a whole, at one commit
+      if (Boolean(m?.meta?.repository) !== Boolean(overview.meta?.repository)) {
+        problems.push(`${basename(p)}: ${overview.meta?.repository ? "the overview cites code, so this page needs meta.repository too" : "the overview is drawn from a plan, so this page cannot cite code"}`);
+      }
     }
+  }
+  // a flow page no overview box links to: left behind by a renamed or removed flow
+  for (const f of list(dir)) {
+    const pg = pageOf(f);
+    if (pg?.name === name && pg.flow && !seen.has(pg.flow)) problems.push(`${f}: no overview box links to the flow "${pg.flow}"; link it or delete the page`);
   }
   return problems;
 }
@@ -75,7 +84,7 @@ export function advancedOverview(overview, name) {
   const m = JSON.parse(JSON.stringify(overview));
   const simple = `${name}.simple.`;
   for (const n of m.nodes || []) {
-    if (Array.isArray(n.drilldowns)) n.drilldowns = n.drilldowns.map((d) => ({ ...d, href: d.href.replace(simple, `${name}.advanced.`) }));
+    if (Array.isArray(n.drilldowns)) n.drilldowns = n.drilldowns.map((d) => (typeof d?.href === "string" ? { ...d, href: d.href.replace(simple, `${name}.advanced.`) } : d));
     if (typeof n.href === "string") n.href = n.href.replace(simple, `${name}.advanced.`);
   }
   m.meta.output = `${name}.advanced.html`;

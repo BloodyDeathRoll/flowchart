@@ -59,6 +59,7 @@ test("every overview box links to a flow that has a Simple and an Advanced page 
     "demo.simple.gather.workflow.json": page("simple", "gather"),
     "demo.advanced.gather.workflow.json": wrongParent,
     "demo.simple.seed.workflow.json": page("simple", "seed"),
+    "demo.advanced.old.workflow.json": page("advanced", "old"),
   });
   const problems = checkProduct(bad, JSON.parse(readFileSync(bad, "utf8")));
   for (const want of [
@@ -66,7 +67,19 @@ test("every overview box links to a flow that has a Simple and an Advanced page 
     /two boxes link to the flow "gather"/,
     /demo\.advanced\.gather\.workflow\.json: meta\.parentHref must be "demo\.advanced\.html"/,
     /box "d" needs demo\.advanced\.seed\.workflow\.json/,
+    /demo\.advanced\.old\.workflow\.json: no overview box links to the flow "old"/,
   ]) assert.ok(problems.some((p) => want.test(p)), `${want} not in:\n${problems.join("\n")}`);
+});
+
+test("all pages are drawn from code, or all from a plan", () => {
+  const coded = page("advanced", "gather");
+  coded.meta.repository = { url: "u", revision: "a".repeat(40) };
+  const mixed = folder({
+    "demo.simple.workflow.json": overview([box("a", "gather")]),
+    "demo.simple.gather.workflow.json": page("simple", "gather"),
+    "demo.advanced.gather.workflow.json": coded,
+  });
+  assert.ok(checkProduct(mixed, JSON.parse(readFileSync(mixed, "utf8"))).some((p) => /drawn from a plan, so this page cannot cite code/.test(p)));
 });
 
 test("the Advanced overview is the same diagram linking to the Advanced pages", () => {

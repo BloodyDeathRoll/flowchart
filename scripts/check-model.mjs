@@ -34,11 +34,14 @@ export function checkModel(path, doc) {
   return problems;
 }
 
-// Every box of a model traced from code cites its code, unless it is planned.
+// The rules every page keeps: a plan names itself, and every box of a model
+// traced from code cites its code unless it is planned. Shared by all views.
 function checkSources(file, doc) {
   if (!doc.meta?.repository) return doc.meta?.subtitle ? [] : [`${file}: a model from a plan needs meta.subtitle saying nothing is built yet and naming the plan`];
+  const hasSources = (n) => Array.isArray(n.sources) && n.sources.length > 0;
+  const planned = (n) => typeof n.tag === "string" && n.tag.startsWith(PLANNED);
   return (Array.isArray(doc.nodes) ? doc.nodes : [])
-    .filter((n) => n && typeof n === "object" && !(Array.isArray(n.sources) && n.sources.length) && !(typeof n.tag === "string" && n.tag.startsWith(PLANNED)))
+    .filter((n) => n && typeof n === "object" && !hasSources(n) && !planned(n))
     .map((n) => `${file}: node "${n.id}" has no sources`);
 }
 
@@ -57,14 +60,11 @@ export function checkContent(file, doc) {
   const laneOf = new Map(nodes.map((n) => [n.id, n.lane]));
   const fromCode = Boolean(doc.meta?.repository);
 
-  if (!fromCode && !doc.meta?.subtitle) {
-    problems.push(`${file}: a model from a plan needs meta.subtitle saying nothing is built yet and naming the plan`);
-  }
+  problems.push(...checkSources(file, doc));
   for (const n of nodes) {
     const at = `${file}: node "${n.id}"`;
     const hasSources = Array.isArray(n.sources) && n.sources.length > 0;
     const planned = typeof n.tag === "string" && n.tag.startsWith(PLANNED);
-    if (fromCode && !hasSources && !planned) problems.push(`${at} has no sources`);
     if (hasSources && planned) problems.push(`${at} cites sources but its tag says it is not built yet`);
     if (typeof n.tag !== "string" || n.tag.trim() === "") {
       problems.push(`${at} has no tag (runtime pill)`);
