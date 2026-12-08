@@ -1,7 +1,8 @@
 # The model file
 
-One product, one model. The model is the source of the flowchart; the HTML page
-is rendered from it and can be rebuilt at any time.
+One product, one model: a single file, or the set of pages under "Pages". The
+model is the source of the flowchart; the HTML pages are rendered from it and
+can be rebuilt at any time.
 
 ## Location and name
 
@@ -23,6 +24,33 @@ is rendered from it and can be rebuilt at any time.
   from the repo without Archify. Commit it together with the model it was
   rendered from.
 
+## Pages: the whole product
+
+A product is drawn in full: every flow, not only the main one. Each flow gets
+two pages, one for each view, and an overview links them.
+
+```text
+flowchart/<name>.simple.workflow.json            overview: one box per flow
+flowchart/<name>.simple.<flow>.workflow.json     a flow, written for people (Simple)
+flowchart/<name>.advanced.<flow>.workflow.json   the same flow, every step and failure (Advanced)
+flowchart/<name>.coverage.json                   parts not drawn, with reasons
+```
+
+- `<flow>` is the flow's short name in lower-case letters, digits and
+  hyphens, for example `seed-spots`.
+- Every box of the overview is a flow: its `drilldowns` link to
+  `<name>.simple.<flow>.html`. The flow needs both pages.
+- A Simple page sets `meta.parentHref` to `<name>.simple.html`; an Advanced
+  page sets it to `<name>.advanced.html`, so the page's Back button returns
+  to the overview it opened from.
+- `<name>.advanced.html` has no model of its own. `render.sh` renders it from
+  the overview, with each link pointing at the flow's Advanced page instead.
+- All pages are pinned to the same commit, and coverage counts the boxes of
+  every page together.
+- Simple pages are written for people; the content rules for detailed views
+  (`content-rules.md`) apply to Advanced pages only.
+- A single `<name>.workflow.json` still renders as one page, as before.
+
 ## Format
 
 The model is an [Archify](https://github.com/tt-a1i/archify) workflow, schema
@@ -31,11 +59,11 @@ adds no fields of its own. On top of Archify's schema, it requires:
 
 | Field | Rule |
 |---|---|
-| file name | `<name>.workflow.json`; `<name>` is lower-case letters, digits and hyphens |
+| file name | `<name>.workflow.json`, or a page name from "Pages"; `<name>` is lower-case letters, digits and hyphens |
 | whole file | one JSON object |
 | `schema_version` | `2` |
 | `diagram_type` | `"workflow"` |
-| `meta.output` | `"<name>.html"`, the same `<name>` as the file |
+| `meta.output` | the file name with `.html` for `.workflow.json`, for example `"rosa.simple.html"` |
 
 ## Plan or code
 
@@ -71,7 +99,17 @@ schema, the layout and the cited sources when the model is rendered.
 scripts/render.sh flowchart/<name>.workflow.json
 ```
 
-Runs the check above, then renders `flowchart/<name>.html` with Archify at
+A whole product renders from its overview:
+
+```sh
+scripts/render.sh flowchart/<name>.simple.workflow.json
+```
+
+It checks every page and the links between them, checks coverage across all
+pages, then renders the overview, the Advanced overview and both pages of every
+flow into `flowchart/`.
+
+Either way, it runs the check above, then renders with Archify at
 `standard` quality and runs Archify's artifact check on the page. A model
 traced from code is checked against the git repo it sits in, so commit the
 code you cite first. It needs Archify 3.3.5 or later, found in `$ARCHIFY_DIR`,

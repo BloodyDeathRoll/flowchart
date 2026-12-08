@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGE, checkProduct, pageOf } from "./product.mjs";
 
 export function checkModel(path, doc) {
   const problems = [];
@@ -15,16 +16,30 @@ export function checkModel(path, doc) {
     return [`${file}: the model must be a JSON object`];
   }
   const name = file.slice(0, -".workflow.json".length);
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
-    problems.push(`${file}: the name "${name}" must be lower case letters, digits and hyphens`);
+  const page = pageOf(path);
+  if (!PAGE.test(name)) {
+    problems.push(`${file}: the name "${name}" must be lower case letters, digits and hyphens, or a page name: <name>.simple, <name>.simple.<flow>, <name>.advanced.<flow>`);
+  } else if (!page) {
+    problems.push(`${file}: the Advanced overview is rendered from <name>.simple.workflow.json; it has no model of its own`);
   }
   if (doc.schema_version !== 2) problems.push(`${file}: schema_version must be 2`);
   if (doc.diagram_type !== "workflow") problems.push(`${file}: diagram_type must be "workflow"`);
   if (doc.meta?.output !== `${name}.html`) {
     problems.push(`${file}: meta.output must be "${name}.html"`);
   }
-  problems.push(...checkContent(file, doc));
+  // Simple pages are written for people (P5-4); the content rules below are for the detailed views.
+  if (page?.view === "simple") problems.push(...checkSources(file, doc));
+  else problems.push(...checkContent(file, doc));
+  if (page?.view === "simple" && !page.flow) problems.push(...checkProduct(path, doc));
   return problems;
+}
+
+// Every box of a model traced from code cites its code, unless it is planned.
+function checkSources(file, doc) {
+  if (!doc.meta?.repository) return doc.meta?.subtitle ? [] : [`${file}: a model from a plan needs meta.subtitle saying nothing is built yet and naming the plan`];
+  return (Array.isArray(doc.nodes) ? doc.nodes : [])
+    .filter((n) => n && typeof n === "object" && !(Array.isArray(n.sources) && n.sources.length) && !(typeof n.tag === "string" && n.tag.startsWith(PLANNED)))
+    .map((n) => `${file}: node "${n.id}" has no sources`);
 }
 
 // A box in a model traced from code that is not built yet (references/update.md).

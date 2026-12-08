@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// A product drawn in full (references/model.md, "Pages"): an overview with one
+// box per flow, and for each flow a Simple page and an Advanced page.
+//
+//   flowchart/<name>.simple.workflow.json            overview -> <name>.simple.html
+//   flowchart/<name>.simple.<flow>.workflow.json     Simple page of one flow
+//   flowchart/<name>.advanced.<flow>.workflow.json   Advanced page of one flow
+//   flowchart/<name>.advanced.html                   the overview again, linking to the Advanced pages
+//
+//   node scripts/product.mjs pages <overview>       prints every model of the product, overview first
+//   node scripts/product.mjs advanced <overview> <out.workflow.json>
+//                                                    writes the Advanced overview model
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SLUG = "[a-z0-9][a-z0-9-]*";
+// "<name>", "<name>.simple", "<name>.simple.<flow>", "<name>.advanced.<flow>"
+export const PAGE = new RegExp(`^(${SLUG})(?:\\.(simple|advanced)(?:\\.(${SLUG}))?)?$`);
+
+// { name, view: "simple" | "advanced" | undefined, flow } for a model file, or null.
+export function pageOf(path) {
+  const base = basename(path);
+  if (!base.endsWith(".workflow.json")) return null;
+  const m = base.slice(0, -".workflow.json".length).match(PAGE);
+  if (!m || (m[2] === "advanced" && !m[3])) return null; // the Advanced overview has no model of its own
+  return { name: m[1], view: m[2], flow: m[3] };
+}
+
+const drill = (n) => (Array.isArray(n.drilldowns) ? n.drilldowns : n.href ? [{ href: n.href }] : []);
+
+// The flows the overview links to, in box order: [{ node, flow }]
+export function flowsOf(overview, name) {
+  const re = new RegExp(`^${name.replace(/[-]/g, "\\-")}\\.simple\\.(${SLUG})\\.html$`);
+  return (overview.nodes || []).flatMap((n) =>
+    drill(n).map((d) => (typeof d.href === "string" ? d.href.split(/[?#]/)[0].match(re) : null)).filter(Boolean).slice(0, 1).map((m) => ({ node: n, flow: m[1] })));
+}
+
+// Problems with the product's pages and their links, given the overview's path and model.
+export function checkProduct(overviewPath, overview, read = (p) => JSON.parse(readFileSync(p, "utf8")), exists = existsSync) {
+  const { name } = pageOf(overviewPath);
+  const dir = dirname(overviewPath);
+  const file = basename(overviewPath);
+  const problems = [];
+  const flows = flowsOf(overview, name);
+  const linked = new Set(flows.map((f) => f.node.id));
+  for (const n of overview.nodes || []) {
+    if (!linked.has(n.id)) problems.push(`${file}: box "${n.id}" is a flow, so it must link to its Simple page "${name}.simple.<flow>.html"`);
+  }
+  const seen = new Set();
+  for (const { node, flow } of flows) {
+    if (seen.has(flow)) problems.push(`${file}: two boxes link to the flow "${flow}"`);
+    seen.add(flow);
+    for (const [view, parent] of [["simple", `${name}.simple.html`], ["advanced", `${name}.advanced.html`]]) {
+      const p = join(dir, `${name}.${view}.${flow}.workflow.json`);
+      if (!exists(p)) { problems.push(`${file}: box "${node.id}" needs ${basename(p)}`); continue; }
+      let m;
+      try { m = read(p); } catch (e) { problems.push(`${basename(p)}: ${e.message}`); continue; }
+      if (m?.meta?.parentHref !== parent) problems.push(`${basename(p)}: meta.parentHref must be "${parent}", the overview it opens from`);
+    }
+  }
+  return problems;
+}
+
+// Every model of the product, overview first, then each flow's Simple and Advanced page.
+export function pagesOf(overviewPath, overview) {
+  const { name } = pageOf(overviewPath);
+  const dir = dirname(overviewPath);
+  return [overviewPath, ...flowsOf(overview, name).flatMap(({ flow }) =>
+    ["simple", "advanced"].map((v) => join(dir, `${name}.${v}.${flow}.workflow.json`)))];
+}
+
+// The Advanced overview: the same diagram, its links pointing at the Advanced pages.
+export function advancedOverview(overview, name) {
+  const m = JSON.parse(JSON.stringify(overview));
+  const simple = `${name}.simple.`;
+  for (const n of m.nodes || []) {
+    if (Array.isArray(n.drilldowns)) n.drilldowns = n.drilldowns.map((d) => ({ ...d, href: d.href.replace(simple, `${name}.advanced.`) }));
+    if (typeof n.href === "string") n.href = n.href.replace(simple, `${name}.advanced.`);
+  }
+  m.meta.output = `${name}.advanced.html`;
+  return m;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [cmd, overviewPath, out] = process.argv.slice(2);
+  const page = overviewPath && pageOf(overviewPath);
+  if (!page || page.view !== "simple" || page.flow) {
+    console.error("usage: product.mjs pages|advanced flowchart/<name>.simple.workflow.json [out]");
+    process.exit(2);
+  }
+  const overview = JSON.parse(readFileSync(overviewPath, "utf8"));
+  if (cmd === "pages") console.log(pagesOf(overviewPath, overview).join("\n"));
+  else if (cmd === "advanced" && out) writeFileSync(out, JSON.stringify(advancedOverview(overview, page.name)));
+  else { console.error("usage: product.mjs pages|advanced <overview> [out]"); process.exit(2); }
+}
