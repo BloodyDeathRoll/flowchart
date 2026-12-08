@@ -3,8 +3,8 @@
 // Claude to run the update skill when commits since a model's pin changed a
 // file the model draws, or added a part of the product (scripts/inventory.mjs)
 // that no box draws and the coverage file does not list. Checks each HEAD
-// once, so it asks at most once per HEAD. FLOWCHART_HOOK=off disables it. It never fails the turn: any error
-// means no ask.
+// once, so it asks at most once per HEAD. FLOWCHART_HOOK=off disables it.
+// It never fails the turn: any error means no ask.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -45,6 +45,7 @@ export function decide({ cwd, stop_hook_active: active }, check = changes, parts
 
   const behind = [];
   const products = new Map(); // coverage file -> { pin, models } for models behind HEAD
+  const unchecked = new Set(); // coverage files with a page that could not be read or checked
   let failed = false;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".workflow.json")).sort()) {
     const path = join(dir, file);
@@ -52,11 +53,13 @@ export function decide({ cwd, stop_hook_active: active }, check = changes, parts
     try {
       doc = JSON.parse(readFileSync(path, "utf8"));
     } catch {
+      unchecked.add(coverageFile(path));
       continue; // an unreadable model is the render check's job; it must not silence the others
     }
     try {
       r = check(path, doc);
     } catch {
+      unchecked.add(coverageFile(path));
       failed = true; // a git error, perhaps transient: this model is checked again next turn
       continue;
     }
@@ -72,6 +75,8 @@ export function decide({ cwd, stop_hook_active: active }, check = changes, parts
   }
   const added = [];
   for (const [cov, { pin, models }] of products) {
+    // without all of a product's pages, a part a missing page draws would look undrawn
+    if (unchecked.has(cov)) continue;
     try {
       // a malformed coverage file throws here and is retried each turn; render reports it
       const notDrawn = existsSync(cov) ? JSON.parse(readFileSync(cov, "utf8")).notDrawn ?? [] : [];

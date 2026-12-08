@@ -186,3 +186,15 @@ test("a failed inventory with nothing else to ask leaves the HEAD unrecorded", (
     rmSync(r.dir, { recursive: true });
   }
 });
+
+test("no part check for a product with a page that could not be read", () => {
+  const r = repo();
+  try {
+    // demo.simple pages share the coverage file demo.coverage.json with demo.workflow.json
+    writeFileSync(join(r.dir, "flowchart", "demo.simple.workflow.json"), "<<<<<<< conflict");
+    r.commit("Procfile", "web: node a.js\n");
+    assert.equal(decide({ cwd: r.dir }), null);
+  } finally {
+    rmSync(r.dir, { recursive: true });
+  }
+});
