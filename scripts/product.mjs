@@ -11,12 +11,14 @@
 //   node scripts/product.mjs advanced <overview> <out.workflow.json>
 //                                                    writes the Advanced overview model
 //   node scripts/product.mjs tabs <overview> <out dir>
+//                                                    once every page is rendered into <out dir>:
 //                                                    writes <name>.html, the two views as tabs, and
-//                                                    adds the shared-width script to every rendered page
+//                                                    adds the shared-width script to each page
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-const HERE = dirname(fileURLToPath(import.meta.url));
 import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 const SLUG = "[a-z0-9][a-z0-9-]*";
 // "<name>", "<name>.simple", "<name>.simple.<flow>", "<name>.advanced.<flow>"
@@ -100,9 +102,10 @@ const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 // The tabs page: Simple and Advanced side by side, sharing one width.
 export function tabsPage(overview, name) {
   return readFileSync(join(HERE, "tabs.html"), "utf8")
-    .replace("{{title}}", escapeHtml(overview.meta?.title || name))
-    .replace("{{simple}}", `${name}.simple.html`)
-    .replace("{{advanced}}", `${name}.advanced.html`);
+    // function replacers: a "$&" or "$'" in a title is text, not a replacement pattern
+    .replace("{{title}}", () => escapeHtml(overview.meta?.title || name))
+    .replace("{{simple}}", () => `${name}.simple.html`)
+    .replace("{{advanced}}", () => `${name}.advanced.html`);
 }
 
 // A rendered page with the shared-width script, once, before </body>.

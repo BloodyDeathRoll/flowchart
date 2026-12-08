@@ -20,6 +20,7 @@
   });
   window.addEventListener("load", function () {
     var c = document.querySelector(".container");
+    if (!c) console.warn("flowchart: no .container on this page, so the tabs cannot share a width");
     if (c && window.ResizeObserver) new ResizeObserver(report).observe(c);
     report();
   });

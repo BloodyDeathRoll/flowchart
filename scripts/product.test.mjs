@@ -175,6 +175,7 @@ test("the tabs page escapes the title; the width script goes in once, before </b
   const html = tabsPage({ meta: { title: 'Rosa <&> "surf"' } }, "rosa");
   assert.match(html, /<title>Rosa &lt;&amp;&gt; &quot;surf&quot;<\/title>/);
   assert.match(html, /src="rosa\.simple\.html"/);
+  assert.match(tabsPage({ meta: { title: "Pricing $& plans $' $$" } }, "rosa"), /<title>Pricing \$&amp; plans \$&#39; \$\$<\/title>/);
   const once = withWidthScript("<html><body><p>x</p></body></html>");
   assert.ok(once.indexOf('id="flowchart-frame-width"') < once.indexOf("</body>"));
   assert.equal(withWidthScript(once), once);

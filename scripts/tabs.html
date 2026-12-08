@@ -36,6 +36,7 @@
     for (const b of document.querySelectorAll("[role=tab]")) {
       const on = b.getAttribute("aria-controls") === id;
       b.setAttribute("aria-selected", on);
+      b.tabIndex = on ? 0 : -1;
       document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
     }
     document.getElementById("hint").textContent = hints[id];
@@ -52,7 +53,17 @@
     else if (e.source !== simple.contentWindow) return;
     if (shared) simple.contentWindow.postMessage(shared, "*");
   });
-  for (const b of document.querySelectorAll("[role=tab]")) b.onclick = () => show(b.getAttribute("aria-controls"));
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  for (const b of tabs) {
+    b.onclick = () => show(b.getAttribute("aria-controls"));
+    // arrow keys move between the tabs, as ARIA tabs expect
+    b.onkeydown = (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const next = tabs[(tabs.indexOf(b) + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      show(next.getAttribute("aria-controls"));
+    };
+  }
   show(location.hash === "#advanced" ? "advanced" : "simple");
 </script>
 </body>

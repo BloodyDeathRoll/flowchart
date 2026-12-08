@@ -5,8 +5,9 @@
 # The first form renders one model; output defaults to <dir>/<name>.html.
 # The second renders a whole product: the overview, every flow's Simple and
 # Advanced page, the Advanced overview, and <name>.html showing both views as
-# tabs (references/model.md, "Pages"); output defaults to <dir>. A model traced from code is checked
-# against the git repo it lives in; FLOWCHART_REPO_ROOT overrides that repo.
+# tabs (references/model.md, "Pages"); output defaults to <dir>.
+# A model traced from code is checked against the git repo it lives in;
+# FLOWCHART_REPO_ROOT overrides that repo.
 # It must also cover every part of the product (scripts/coverage.mjs).
 set -euo pipefail
 MODEL="${1:?usage: render.sh <name>.workflow.json [output.html] | <name>.simple.workflow.json [output dir]}"
