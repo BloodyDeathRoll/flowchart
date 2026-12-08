@@ -16,7 +16,8 @@ test("a line-level part is drawn only by a citation of its own line or a short r
   assert.ok(draws({ path: "cli.py", line: 30, end_line: 45 }, e));
   assert.ok(!draws({ path: "cli.py", line: 41 }, e));
   assert.ok(!draws({ path: "cli.py" }, e), "a whole-file citation draws no single command");
-  assert.ok(!draws({ path: "cli.py", line: 1, end_line: 1 + MAX_RANGE + 1 }, e), "a range wider than MAX_RANGE draws nothing");
+  assert.ok(draws({ path: "cli.py", line: 40 - MAX_RANGE + 1, end_line: 40 }, e), "a range of exactly MAX_RANGE lines counts");
+  assert.ok(!draws({ path: "cli.py", line: 40 - MAX_RANGE, end_line: 40 }, e), "a range of MAX_RANGE + 1 lines draws nothing");
   assert.ok(!draws({ path: "other.py", line: 40 }, e));
 });
 
@@ -28,6 +29,8 @@ test("a file-level part is drawn by any line of its file; a folder-level part by
   assert.ok(draws({ path: "tools/seed/seed.py", line: 3 }, d));
   assert.ok(draws({ path: "tools/seed", line: 1 }, d));
   assert.ok(!draws({ path: "tools/seed2/x.py", line: 1 }, d), "a folder is not a name prefix");
+  const root = { id: "app:web app .", file: "index.html", line: 1, match: "folder", folder: "." };
+  assert.ok(draws({ path: "src/main.ts", line: 1 }, root), "a web app at the repo root is drawn by any file");
 });
 
 test("coverage sorts parts into drawn, listed and missing, and rejects a bad not-drawn list", () => {

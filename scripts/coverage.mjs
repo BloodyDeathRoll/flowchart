@@ -12,18 +12,19 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inventory } from "./inventory.mjs";
 
-// A cited range wider than this covers no line-level part: one box citing a
-// whole file must not count as drawing every command in it.
+// A cited range longer than this many lines covers no line-level part: one box
+// citing a whole file must not count as drawing every command in it.
 export const MAX_RANGE = 50;
 
 // Does citation `c` ({ path, line, end_line }) draw inventory entry `e`?
 export function draws(c, e) {
-  if (e.match === "folder") return c.path === e.folder || c.path.startsWith(e.folder + "/");
+  // a folder of "." is the repo root: any file in the repo draws it
+  if (e.match === "folder") return e.folder === "." || c.path === e.folder || c.path.startsWith(e.folder + "/");
   if (c.path !== e.file) return false;
   if (e.match === "file") return true;
   if (c.line === undefined) return false;
   const end = c.end_line ?? c.line;
-  return end - c.line <= MAX_RANGE && c.line <= e.line && e.line <= end;
+  return end - c.line + 1 <= MAX_RANGE && c.line <= e.line && e.line <= end;
 }
 
 // The coverage of `entries` by the boxes of `models`, given the not-drawn list.

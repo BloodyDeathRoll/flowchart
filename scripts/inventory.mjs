@@ -70,12 +70,17 @@ export const RULES = {
     const out = [];
     for (const f of files.filter((f) => (CRON_FILE.test(f) || CODE.test(f)) && !TEST.test(f))) {
       const anyLine = CRON_FILE.test(f);
+      const seen = new Map(); // a second identical schedule in one file gets " #2", and so on
       read(f).split("\n").forEach((l, i) => {
         // shell comments are skipped; in code files only a line that says "cron" counts
         if (anyLine ? /^\s*#/.test(l) : !/cron/i.test(l)) return;
         // a quoted schedule value counts in config files only; in code it is usually an example in a comment
         const m = l.match(CRON) || (anyLine && l.match(CRON_VALUE));
-        if (m) out.push(entry("cron", `${m[1].replace(/\s+/g, " ")} ${f}`, f, i + 1));
+        if (!m) return;
+        const key = `${m[1].replace(/\s+/g, " ")} ${f}`;
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        out.push(entry("cron", n > 1 ? `${key} #${n}` : key, f, i + 1));
       });
     }
     return out;
@@ -321,7 +326,9 @@ export function inventory(root, rev) {
       let at = 0;
       for (const r of wanted) {
         const nl = out.indexOf(10, at);
-        const size = Number(out.toString("utf8", at, nl).split(" ")[2]);
+        const header = out.toString("utf8", at, nl);
+        const size = Number(header.split(" ")[2]);
+        if (!Number.isFinite(size)) throw new Error(`git cat-file: unexpected "${header}" for ${r.path}`);
         blobs.set(r.path, text(out.subarray(nl + 1, nl + 1 + size)));
         at = nl + 1 + size + 1;
       }

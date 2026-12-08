@@ -37,7 +37,7 @@ node scripts/inventory.mjs <repo root> --rev=<commit>
 | `doc` | playbook or runbook | any line of the file |
 
 - A citation with `end_line` covers the line-level parts inside its range,
-  but only when the range is 50 lines or fewer. One box citing a whole file
+  but only when the range spans 50 lines or fewer. One box citing a whole file
   does not draw every command in it.
 - Test files, and anything under `vendor/`, `third_party/`, `node_modules/` or
   `examples/`, are not parts.
@@ -59,7 +59,8 @@ node scripts/inventory.mjs <repo root> --rev=<commit>
 
 - `id` is the part's id as `scripts/inventory.mjs` prints it, for example
   `cli:run pipeline/src/rosa_pipeline/cli.py`. Ids hold no line numbers, so a
-  part that moves keeps its id.
+  part that moves keeps its id. A second cron with the same schedule in the
+  same file gets ` #2` at the end of its id, and so on, in file order.
 - Every entry needs a reason a reader can check.
 - The check fails on an entry whose part no longer exists, on a part that is
   listed but also drawn, and on a part listed twice.
@@ -72,6 +73,9 @@ node scripts/inventory.mjs <repo root> --rev=<commit>
 node scripts/coverage.mjs flowchart/<name>.workflow.json
 ```
 
-It prints each part that is neither drawn nor listed, and fails. Draw the part
-in a box, citing its file and line, or add it to the coverage file with a
+It prints each part that is neither drawn nor listed, and fails. Draw the
+part in a box, citing its file and line, or add it to the coverage file with a
 reason. A model drawn from a plan has no code yet, so it is not checked.
+
+Pass every model of the product when it has more than one. `render.sh` passes
+only the model it renders, so for now one model draws the whole product.

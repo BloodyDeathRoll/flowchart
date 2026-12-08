@@ -81,6 +81,8 @@ test("crons in shell, in a code comment that says cron, and in workflows", () =>
     "script:deploy/setup.sh @deploy/setup.sh:1",
   ]) assert.ok(got.includes(want), `${want} missing from:\n${got.join("\n")}`);
   assert.equal(got.filter((g) => g.startsWith("cron:")).length, 3, got.join("\n"));
+  const twice = ids(repo({ "c.sh": "0 1 * * * a\n0 1 * * * b\n" }));
+  assert.deepEqual(twice.filter((g) => g.startsWith("cron:")), ["cron:0 1 * * * c.sh @c.sh:1", "cron:0 1 * * * c.sh #2 @c.sh:2"]);
 });
 
 test("scripts, tools, services, hooks, apps, skills and playbooks", () => {
