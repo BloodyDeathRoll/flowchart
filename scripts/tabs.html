@@ -14,6 +14,10 @@
   nav button { font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--fg); cursor: pointer; }
   nav button[aria-selected="true"] { background: var(--on); color: var(--on-fg); border-color: var(--on); }
   nav span { margin-left: auto; align-self: center; color: var(--muted); font-size: 13px; }
+  #flows { flex-wrap: wrap; gap: 6px; padding: 8px 16px; }
+  #flows[hidden] { display: none; }
+  #flows button { padding: 4px 12px; font-size: 14px; }
+  #flows button[aria-pressed="true"] { background: var(--on); color: var(--on-fg); border-color: var(--on); }
   main { position: relative; flex: 1; }
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   /* kept laid out (not display:none) so its width can be measured */
@@ -26,12 +30,15 @@
   <button role="tab" id="t-advanced" aria-controls="advanced" aria-selected="false">Advanced</button>
   <span id="hint"></span>
 </nav>
+<nav id="flows" aria-label="Flow" hidden>
+  {{flows}}
+</nav>
 <main>
 <iframe id="simple" role="tabpanel" aria-labelledby="t-simple" src="{{simple}}" title="Simple view"></iframe>
 <iframe id="advanced" role="tabpanel" aria-labelledby="t-advanced" src="{{advanced}}" title="Advanced view" hidden></iframe>
 </main>
 <script>
-  const hints = { simple: "Every flow in plain words. Click one to look inside.", advanced: "Every step of every flow, and what happens when one fails." };
+  const hints = { simple: "Every flow in plain words. Click one to look inside.", advanced: "Every step of one flow, and what happens when one fails. Pick a flow." };
   function show(id) {
     for (const b of document.querySelectorAll("[role=tab]")) {
       const on = b.getAttribute("aria-controls") === id;
@@ -39,6 +46,7 @@
       b.tabIndex = on ? 0 : -1;
       document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
     }
+    document.getElementById("flows").hidden = id !== "advanced";
     document.getElementById("hint").textContent = hints[id];
     history.replaceState(null, "", id === "simple" ? location.pathname : "#advanced");
   }
@@ -49,10 +57,18 @@
   addEventListener("message", e => {
     const d = e.data;
     if (!d || d.flowchart !== "width") return;
-    if (e.source === advanced.contentWindow) shared = { flowchart: "apply", w: d.w, shell: d.shell };
+    // Archify fits a page to the window only while it is visible: keep the width the Advanced page had when last seen
+    if (e.source === advanced.contentWindow && (!advanced.hidden || !shared)) shared = { flowchart: "apply", w: d.w, shell: d.shell };
     else if (e.source !== simple.contentWindow) return;
     if (shared) simple.contentWindow.postMessage(shared, "*");
   });
+  // one button per flow: the Advanced tab shows that flow's page
+  for (const b of document.querySelectorAll("#flows button")) {
+    b.onclick = () => {
+      for (const o of document.querySelectorAll("#flows button")) o.setAttribute("aria-pressed", o === b);
+      advanced.src = b.dataset.src;
+    };
+  }
   const tabs = [...document.querySelectorAll("[role=tab]")];
   for (const b of tabs) {
     b.onclick = () => show(b.getAttribute("aria-controls"));

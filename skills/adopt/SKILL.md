@@ -86,12 +86,14 @@ Read these files in full. They are the contract for every page:
      one or two sentences on what the product is and when it runs. One box
      per flow, in the order a person meets them, with arrows for what passes
      between flows. Each box links (`drilldowns`) to `<name>.simple.<flow>.html`.
+     List the main flow's box first in `nodes`: the flow the product exists
+     for. The Advanced tab opens on it.
    - **Simple page per flow, `<name>.simple.<flow>.workflow.json`:** the
      flow's steps in plain words, one box per step, `meta.parentHref`
      `<name>.simple.html`. No runtime pills, failure rows or cards.
    - **Advanced page per flow, `<name>.advanced.<flow>.workflow.json`:** every
      step, gate and failure of the flow, with runtime pills and four rules
-     cards (`content-rules.md`), `meta.parentHref` `<name>.advanced.html`.
+     cards (`content-rules.md`), and no `meta.parentHref`.
    - On every page, the canvas is plain words ("Written for people" in
      `content-rules.md`). Code names go in `explanation`, `tag` and
      `sources`. Name every model and data source on the canvas.

@@ -40,16 +40,17 @@ flowchart/<name>.coverage.json                   parts not drawn, with reasons
   hyphens, for example `seed-spots`.
 - Every box of the overview is a flow: its `drilldowns` link to
   `<name>.simple.<flow>.html`. The flow needs both pages.
-- A Simple page sets `meta.parentHref` to `<name>.simple.html`; an Advanced
-  page sets it to `<name>.advanced.html`, so the page's Back button returns
-  to the overview it opened from.
-- `<name>.advanced.html` has no model of its own. `render.sh` renders it from
-  the overview, with each link pointing at the flow's Advanced page instead.
+- A Simple page sets `meta.parentHref` to `<name>.simple.html`, so its Back
+  button returns to the overview. An Advanced page has no `meta.parentHref`:
+  it opens from the Advanced tab's flow buttons, not from an overview.
+- The overview lists the main flow's box first in `nodes`; the Advanced tab
+  opens on that flow. The order in `nodes` does not change the layout.
 - `<name>.html` is the page to open: the Simple and Advanced views as two
-  tabs, Simple first, at one shared width. `render.sh` writes it, and adds a
-  small script to every page that shares the width by message, so it works
-  opened from disk as well as from a server. Commit every page with the
-  models.
+  tabs, Simple first, at one shared width. Simple shows the overview; Advanced
+  shows one flow's Advanced page, with one button per flow to switch.
+  `render.sh` writes it, and adds a small script to every page that shares
+  the width by message, so it works opened from disk as well as from a
+  server. Commit every page with the models.
 - All pages are pinned to the same commit, and coverage counts the boxes of
   every page together.
 - Simple pages are written for people; the content rules for detailed views
@@ -111,8 +112,8 @@ scripts/render.sh flowchart/<name>.simple.workflow.json
 ```
 
 It checks every page and the links between them, checks coverage across all
-pages, then renders the overview, the Advanced overview and both pages of every
-flow into `flowchart/`.
+pages, then renders the overview and both pages of every flow into
+`flowchart/`, and writes `<name>.html`.
 
 Either way, it runs the check above, then renders with Archify at
 `standard` quality and runs Archify's artifact check on the page. A model
