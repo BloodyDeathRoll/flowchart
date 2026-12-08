@@ -91,6 +91,7 @@ fi
 mkdir -p "$OUT"
 with_note "$MODEL" "$TMP/$NAME.workflow.json"
 draw "$TMP/$NAME.workflow.json" "$OUT/$PRODUCT.simple.html"
+rm -f "$OUT/$PRODUCT.advanced.html" # the Advanced overview of earlier versions
 for m in "${MODELS[@]:1}"; do
   draw "$m" "$OUT/$(basename "$m" .workflow.json).html"
 done

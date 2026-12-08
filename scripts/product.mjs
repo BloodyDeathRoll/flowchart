@@ -47,6 +47,7 @@ export function checkProduct(overviewPath, overview, read = (p) => JSON.parse(re
   const file = basename(overviewPath);
   const problems = [];
   const flows = flowsOf(overview, name);
+  if (!flows.length) problems.push(`${file}: the overview needs at least one box, one per flow`);
   const linked = new Set(flows.map((f) => f.node.id));
   for (const n of overview.nodes || []) {
     if (!linked.has(n.id)) problems.push(`${file}: box "${n.id}" is a flow, so it must link to its Simple page "${name}.simple.<flow>.html"`);

@@ -47,10 +47,10 @@ flowchart/<name>.coverage.json                   parts not drawn, with reasons
   opens on that flow. The order in `nodes` does not change the layout.
 - `<name>.html` is the page to open: the Simple and Advanced views as two
   tabs, Simple first, at one shared width. Simple shows the overview; Advanced
-  shows one flow's Advanced page, with one button per flow to switch. `render.sh` writes it, and adds a
-  small script to every page that shares the width by message, so it works
-  opened from disk as well as from a server. Commit every page with the
-  models.
+  shows one flow's Advanced page, with one button per flow to switch.
+  `render.sh` writes it, and adds a small script to every page that shares
+  the width by message, so it works opened from disk as well as from a
+  server. Commit every page with the models.
 - All pages are pinned to the same commit, and coverage counts the boxes of
   every page together.
 - Simple pages are written for people; the content rules for detailed views

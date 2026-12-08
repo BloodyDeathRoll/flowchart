@@ -62,6 +62,8 @@ test("every overview box links to a flow that has a Simple and an Advanced page 
     "demo.advanced.old.workflow.json": page("advanced", "old"),
   });
   const problems = checkProduct(bad, JSON.parse(readFileSync(bad, "utf8")));
+  const empty = folder({ "demo.simple.workflow.json": overview([]) });
+  assert.ok(checkProduct(empty, overview([])).some((p) => /needs at least one box/.test(p)));
   for (const want of [
     /box "c" is a flow, so it must link to its Simple page/,
     /two boxes link to the flow "gather"/,
@@ -135,6 +137,7 @@ test("render.sh renders a whole product, with coverage across every page", () =>
   write("demo.simple.publish.workflow.json", fromCode(page("simple", "publish"), "scripts/deploy.sh"));
   write("demo.advanced.publish.workflow.json", fromCode(page("advanced", "publish"), "scripts/deploy.sh"));
 
+  writeFileSync(join(repo, "flowchart", "demo.advanced.html"), "an Advanced overview from an earlier version");
   const archify = fakeArchify();
   const home = mkdtempSync(join(tmpdir(), "home-"));
   const r = spawnSync("bash", [RENDER, join(repo, "flowchart", "demo.simple.workflow.json")], {
@@ -148,7 +151,7 @@ test("render.sh renders a whole product, with coverage across every page", () =>
   ]);
   assert.equal(rendered[0].subtitle, "plan 2 of 2 parts drawn.", "deploy.sh is drawn only on the publish pages, and still counts");
   assert.deepEqual(rendered[0].hrefs, ["demo.simple.gather.html", "demo.simple.publish.html"]);
-  assert.ok(!readdirSync(join(repo, "flowchart")).includes("demo.advanced.html"), "no Advanced overview");
+  assert.ok(!readdirSync(join(repo, "flowchart")).includes("demo.advanced.html"), "no Advanced overview, and a stale one is removed");
 
   // <name>.html shows both views as tabs; every page carries the shared-width script once
   const tabs = readFileSync(join(repo, "flowchart", "demo.html"), "utf8");
