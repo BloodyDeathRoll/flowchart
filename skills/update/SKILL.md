@@ -71,4 +71,4 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
    survives two fixes, or after eight renders in all.
 6. **Report** in one or two lines: the commit range, boxes moved, changed,
    added and removed. Do not commit unless the user asks; remind the user to
-   commit the model and its page together.
+   commit every file in `flowchart/` together.
