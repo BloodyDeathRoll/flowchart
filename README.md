@@ -32,7 +32,7 @@ In the project's folder:
 ```sh
 claude plugin enable flowchart@flowchart --scope project
 git add .claude/settings.json
-git commit -m "Turn on Flowchart"
+git commit -m "Turn on Flowchart" .claude/settings.json
 ```
 
 The commit is what turns it on everywhere: in the project folder, in every
