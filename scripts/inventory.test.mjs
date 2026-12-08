@@ -58,10 +58,10 @@ test("Python: argparse subcommands, click commands, pyproject scripts, routes", 
   const got = ids(dir);
   for (const want of [
     "cli:rosa-pipeline @pyproject.toml:5",
-    "cli:cli run @x/cli.py:4",
-    "cli:cli swan-archive @x/cli.py:5",
-    "cli:tool seed-region @x/tool.py:5",
-    "cli:tool emit @x/tool.py:8",
+    "cli:run x/cli.py @x/cli.py:4",
+    "cli:swan-archive x/cli.py @x/cli.py:5",
+    "cli:seed-region x/tool.py @x/tool.py:5",
+    "cli:emit x/tool.py @x/tool.py:8",
     "route:GET /health x/web.py @x/web.py:1",
   ]) assert.ok(got.includes(want), `${want} missing from:\n${got.join("\n")}`);
   assert.ok(!got.some((g) => g.startsWith("cli:a ")), "only the scripts table counts");
@@ -148,4 +148,32 @@ test("--json lists every entry with its file and line", () => {
   const { entries, unknown } = JSON.parse(r.stdout);
   assert.deepEqual(unknown, []);
   assert.deepEqual(entries.map((e) => [e.kind, e.file, e.line]), [["script", "scripts/a.sh", 1], ["script", "scripts/b.py", 1]]);
+});
+
+test("review cases: index pages, same command in two files, client calls, key order, vendored stacks", () => {
+  const dir = repo({
+    "next.config.js": "",
+    "pages/index.tsx": "", "pages/blog/index.tsx": "", "pages/api/users/index.ts": "",
+    "a/cli.py": 'sub.add_parser("run")\n', "b/cli.py": 'sub.add_parser("run")\n',
+    "web/client.ts": 'api.get("/users")\nserver.post("/x")\n',
+    "web/App.tsx": 'app.get("/not-a-route")\n',
+    "srv/index.js": 'app.get("/health", h)\n',
+    "vercel.json": '{"crons": [{"schedule": "0 1 * * *", "path": "/api/nightly"}]}',
+    "examples/go-demo/go.mod": "module x\n",
+    "vendor/lib/scripts/x.sh": "",
+  });
+  const { entries, unknown } = inventory(dir);
+  const got = entries.map((e) => `${e.id} @${e.file}:${e.line}`);
+  for (const want of [
+    "page:/ @pages/index.tsx:1",
+    "page:/blog @pages/blog/index.tsx:1",
+    "route:/api/users @pages/api/users/index.ts:1",
+    "cli:run a/cli.py @a/cli.py:1",
+    "cli:run b/cli.py @b/cli.py:1",
+    "route:GET /health srv/index.js @srv/index.js:1",
+    "cron:/api/nightly (0 1 * * *) @vercel.json:1",
+  ]) assert.ok(got.includes(want), `${want} missing from:\n${got.join("\n")}`);
+  assert.ok(!got.some((g) => /\/users web|\/x web|not-a-route/.test(g)), `client calls counted:\n${got.join("\n")}`);
+  assert.deepEqual(unknown, [], "an example's go.mod is not the product's stack");
+  assert.ok(!got.some((g) => g.includes("vendor/")), "vendored scripts are not parts");
 });

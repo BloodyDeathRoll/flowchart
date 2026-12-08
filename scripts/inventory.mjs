@@ -2,7 +2,7 @@
 // Lists every part of a product (docs/PLAN.md P5-1): crons, CI, routes, pages,
 // CLI commands, scripts, tools, services, hooks, apps, Claude Code skills and
 // playbook docs, one entry per part with its file and line. Rules per ecosystem, no AI.
-// Reads tracked files only. Fails on an empty inventory or a stack it has no
+// Reads tracked files only, and skips vendored and example code. Fails on an empty inventory or a stack it has no
 // rules for, so a product it can't read never passes at 0 of 0.
 //
 //   node scripts/inventory.mjs [repo-root] [--json]
@@ -24,7 +24,8 @@ export const UNKNOWN_STACKS = [
   [/(^|\/)pubspec\.yaml$/, "Dart"],
 ];
 
-// npm scripts that only serve development, not the product.
+// npm scripts that only serve development, not the product. Build, start and
+// deploy scripts stay: they are how the product is made and shipped.
 export const DEV_SCRIPTS = new Set([
   "dev", "test", "lint", "format", "preview", "typecheck", "type-check", "prepare",
   "postinstall", "preinstall", "watch", "clean", "coverage", "storybook", "e2e",
@@ -37,6 +38,8 @@ const CRON = /(?:^|[\s"'=])(@(?:hourly|daily|weekly|monthly|yearly|reboot)|(?:[\
 // a schedule given as a YAML or TOML value: `cron: '0 3 * * *'`, `schedule = "..."`
 const CRON_VALUE = /\b(?:cron|schedule)["']?\s*[:=]\s*["']((?:[\d*][\d*/,-]*\s+){4}[\d*][\d*/,-]*)["']/;
 const MAX_BYTES = 1024 * 1024;
+// Code that belongs to someone else or only illustrates: never a part, never a stack.
+const VENDORED = /(^|\/)(node_modules|vendor|third_party|examples?)\//;
 
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
 const entry = (kind, name, file, line) => ({ id: `${kind}:${name}`, kind, name, file, line });
@@ -49,8 +52,11 @@ export const RULES = {
     const out = [];
     for (const f of files.filter((f) => basename(f) === "vercel.json")) {
       const t = read(f);
-      for (const m of t.matchAll(/"path"\s*:\s*"([^"]+)"\s*,\s*"schedule"\s*:\s*"([^"]+)"/g)) {
-        out.push(entry("cron", `${m[1]} (${m[2]})`, f, lineOf(t, m.index)));
+      let crons;
+      try { crons = JSON.parse(t).crons || []; } catch { continue; }
+      for (const c of crons) {
+        const i = t.indexOf(`"${c.path}"`);
+        out.push(entry("cron", `${c.path} (${c.schedule})`, f, i < 0 ? 1 : lineOf(t, i)));
       }
     }
     return out;
@@ -89,7 +95,7 @@ export const RULES = {
       const root = [...roots].find((r) => f.startsWith(r === "." ? "" : r + "/"));
       if (root === undefined) continue;
       const rel = root === "." ? f : f.slice(root.length + 1);
-      const url = (p) => "/" + p.split("/").filter((s) => !/^\(.*\)$/.test(s)).join("/");
+      const url = (p) => ("/" + p.split("/").filter((s) => !/^\(.*\)$/.test(s)).join("/")).replace(/\/index$/, "") || "/";
       let m;
       if ((m = rel.match(/^(?:src\/)?app\/(?:(.*)\/)?route\.[cm]?[jt]sx?$/))) out.push(entry("route", url(m[1] || ""), f, 1));
       else if ((m = rel.match(/^(?:src\/)?app\/(?:(.*)\/)?page\.[cm]?[jt]sx?$/))) out.push(entry("page", url(m[1] || ""), f, 1));
@@ -115,9 +121,10 @@ export const RULES = {
   // Express, Hono, Flask, FastAPI style route declarations
   routeDecls(files, read) {
     const out = [];
-    const js = /\b(?:app|router|api|server|hono)\.(get|post|put|patch|delete|all)\(\s*["'`]([^"'`]+)/g;
+    // `api.get("/x")` in a client is a call, not a route: only server objects, and no components
+    const js = /\b(?:app|router|hono)\.(get|post|put|patch|delete|all)\(\s*["'`]([^"'`]+)/g;
     const py = /@(?:app|router|bp|blueprint|api)\.(get|post|put|patch|delete|route|websocket)\(\s*["']([^"']+)/g;
-    for (const f of files.filter((f) => CODE.test(f) && !TEST.test(f))) {
+    for (const f of files.filter((f) => CODE.test(f) && !TEST.test(f) && !/\.[jt]sx$/.test(f))) {
       const t = read(f);
       for (const m of t.matchAll(f.endsWith(".py") ? py : js)) {
         out.push(entry("route", `${m[1].toUpperCase()} ${m[2]} ${f}`, f, lineOf(t, m.index)));
@@ -131,10 +138,10 @@ export const RULES = {
     for (const f of files.filter((f) => f.endsWith(".py") && !TEST.test(f))) {
       const t = read(f);
       for (const m of t.matchAll(/add_parser\(\s*["']([\w:.-]+)["']/g)) {
-        out.push(entry("cli", `${posix.basename(f, ".py")} ${m[1]}`, f, lineOf(t, m.index)));
+        out.push(entry("cli", `${m[1]} ${f}`, f, lineOf(t, m.index)));
       }
       for (const m of t.matchAll(/@[\w.]+\.command\(\s*(?:["']([\w-]+)["'])?[^)]*\)\s*\n(?:\s*@.*\n)*\s*(?:async\s+)?def\s+(\w+)/g)) {
-        out.push(entry("cli", `${posix.basename(f, ".py")} ${m[1] || m[2].replace(/_/g, "-")}`, f, lineOf(t, m.index)));
+        out.push(entry("cli", `${m[1] || m[2].replace(/_/g, "-")} ${f}`, f, lineOf(t, m.index)));
       }
     }
     return out;
@@ -269,7 +276,8 @@ export const RULES = {
 };
 
 // The inventory of a list of tracked files. Returns { entries, unknown }.
-export function inventoryOf(files, read, executables = new Set()) {
+export function inventoryOf(all, read, executables = new Set()) {
+  const files = all.filter((f) => !VENDORED.test(f));
   const unknown = [...new Set(files.flatMap((f) => UNKNOWN_STACKS.filter(([re]) => re.test(f)).map(([, s]) => `${s} (${f})`)))];
   const seen = new Set();
   const entries = [];
@@ -292,13 +300,16 @@ export function inventory(root) {
     .map((l) => [l.slice(0, 6), l.slice(l.indexOf("\t") + 1)]);
   const files = [...new Set(staged.map(([, f]) => f))];
   const executables = new Set(staged.filter(([mode]) => mode === "100755").map(([, f]) => f));
+  const cache = new Map();
   const read = (f) => {
+    if (cache.has(f)) return cache.get(f);
+    let text = "";
     try {
       const b = readFileSync(join(root, f));
-      return b.length > MAX_BYTES || b.includes(0) ? "" : b.toString("utf8");
-    } catch {
-      return "";
-    }
+      if (b.length <= MAX_BYTES && !b.includes(0)) text = b.toString("utf8");
+    } catch {}
+    cache.set(f, text);
+    return text;
   };
   return inventoryOf(files, read, executables);
 }
