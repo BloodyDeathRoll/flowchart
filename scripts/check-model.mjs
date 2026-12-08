@@ -41,10 +41,13 @@ const CODE_ON_CANVAS = [
   [/`/, "backticks"],
   [/\b[A-Za-z]+_[A-Za-z0-9_]+\b/, "a snake_case name"],
   [/\b(?!(?:iOS|iPhone|iPad|iPadOS|macOS|watchOS|tvOS|eBay|iCloud|iTunes|npm)\b)[a-z]+[A-Z][A-Za-z0-9]*\b/, "a camelCase name"],
-  [/\b[A-Za-z_][A-Za-z0-9_.]*\(/, "a call like run()"],
-  [/(^|\s)--?[a-z][\w-]*/, "a command-line flag"],
-  [/\b[\w-]+\.(py|ts|tsx|js|jsx|mjs|cjs|mts|sh|json|ya?ml|toml|sql|rb|go|rs|java|kt|php)\b/, "a file name"],
-  [/\b[\w.-]+\/[\w.-]+\/[\w.-]+/, "a path"],
+  // "model(s)" is a plural, not a call
+  [/\b[A-Za-z_][A-Za-z0-9_.]*\((?!e?s\))/, "a call like run()"],
+  [/(^|\s)(--[a-z][\w-]*|-[a-zA-Z](?=[\s:,;.)]|$))/, "a command-line flag"],
+  // a lower-case stem: Node.js and Next.js are product names
+  [/\b[a-z0-9_-]+\.(py|ts|tsx|js|jsx|mjs|cjs|mts|sh|json|ya?ml|toml|sql|rb|go|rs|java|kt|php)\b/, "a file name"],
+  // lower-case segments with a letter: Android/iOS/Web and 24/7/365 are not paths
+  [/\b(?=[a-z0-9_.\/-]*[a-z])[a-z0-9_.-]+\/[a-z0-9_.-]+\/[a-z0-9_.-]+/, "a path"],
 ];
 
 // Every piece of text a product page shows on its canvas: [where, text].
@@ -67,8 +70,10 @@ export function canvasText(doc) {
 function checkPlain(file, doc) {
   const problems = [];
   for (const [where, text] of canvasText(doc)) {
-    const hit = CODE_ON_CANVAS.find(([re]) => re.test(text));
-    if (hit) problems.push(`${file}: ${where} has ${hit[1]} ("${text.match(hit[0])[0].trim()}"): say it in plain words; code names go in explanation, tag or sources`);
+    for (const [re, kind] of CODE_ON_CANVAS) {
+      const m = text.match(re);
+      if (m) problems.push(`${file}: ${where} has ${kind} ("${m[0].trim()}"): say it in plain words; code names go in explanation, tag or sources`);
+    }
   }
   return problems;
 }

@@ -163,7 +163,9 @@ test("product pages say it in plain words; single models keep code names", async
     nodes: labels.map((label, i) => ({ id: `n${i}`, lane: "l", col: i, type: "backend", label, sublabel: "plain" })), ...extra,
   });
   const plain = ["NOAA GFS-Wave", "Check accuracy against buoys", "Every spot, 0–100 per hour", "GFS-Wave + ECMWF, 50/50",
-    "rosa.surf spot pages", "Less / More", "Works on iOS and Android", "Taste games (beta)", "Google sign-in"];
+    "rosa.surf spot pages", "Less / More", "Works on iOS and Android", "Taste games (beta)", "Google sign-in",
+    "YouTube cams", "OpenAI and GitHub", "WhatsApp alerts", "Built with Next.js and Node.js", "Download the model(s)",
+    "Android/iOS/Web", "Mon/Tue/Wed", "Open 24/7/365", "Step 1 - then step 2"];
   assert.deepEqual(checkModel("x/demo.simple.gather.workflow.json", page(plain)), []);
 
   for (const [label, kind] of [
@@ -173,6 +175,8 @@ test("product pages say it in plain words; single models keep code names", async
     const problems = checkModel("x/demo.simple.gather.workflow.json", page([label]));
     assert.ok(problems.some((p) => p.includes("plain words") && p.includes(kind)), `${label}: ${problems.join("\n")}`);
   }
+  const both = checkModel("x/demo.simple.gather.workflow.json", page(["run_all() in cli.py"]));
+  assert.equal(both.filter((p) => /plain words/.test(p)).length, 3, `every problem in a label is reported at once:\n${both.join("\n")}`);
   const edge = page(["A", "B"], { edges: [{ from: "n0", to: "n1", label: "skill.json" }] });
   assert.ok(checkModel("x/demo.simple.gather.workflow.json", edge).some((p) => /edge "n0" -> "n1" has a file name/.test(p)));
 
