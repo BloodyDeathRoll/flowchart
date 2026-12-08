@@ -10,9 +10,15 @@
 //   node scripts/product.mjs pages <overview>       prints every model of the product, overview first
 //   node scripts/product.mjs advanced <overview> <out.workflow.json>
 //                                                    writes the Advanced overview model
+//   node scripts/product.mjs tabs <overview> <out dir>
+//                                                    once every page is rendered into <out dir>:
+//                                                    writes <name>.html, the two views as tabs, and
+//                                                    adds the shared-width script to each page
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 const SLUG = "[a-z0-9][a-z0-9-]*";
 // "<name>", "<name>.simple", "<name>.simple.<flow>", "<name>.advanced.<flow>"
@@ -91,15 +97,45 @@ export function advancedOverview(overview, name) {
   return m;
 }
 
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// The tabs page: Simple and Advanced side by side, sharing one width.
+export function tabsPage(overview, name) {
+  return readFileSync(join(HERE, "tabs.html"), "utf8")
+    // function replacers: a "$&" or "$'" in a title is text, not a replacement pattern
+    .replace("{{title}}", () => escapeHtml(overview.meta?.title || name))
+    .replace("{{simple}}", () => `${name}.simple.html`)
+    .replace("{{advanced}}", () => `${name}.advanced.html`);
+}
+
+// A rendered page with the shared-width script, once, before </body>.
+export function withWidthScript(html) {
+  if (html.includes('id="flowchart-frame-width"')) return html;
+  const script = readFileSync(join(HERE, "frame-width.html"), "utf8");
+  const i = html.lastIndexOf("</body>");
+  return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
+}
+
+// Writes <out>/<name>.html and adds the width script to every page of the product.
+export function writeTabs(overviewPath, overview, out) {
+  const { name } = pageOf(overviewPath);
+  const pages = [`${name}.simple.html`, `${name}.advanced.html`,
+    ...pagesOf(overviewPath, overview).slice(1).map((p) => basename(p, ".workflow.json") + ".html")];
+  for (const p of pages) writeFileSync(join(out, p), withWidthScript(readFileSync(join(out, p), "utf8")));
+  writeFileSync(join(out, `${name}.html`), tabsPage(overview, name));
+  return join(out, `${name}.html`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [cmd, overviewPath, out] = process.argv.slice(2);
   const page = overviewPath && pageOf(overviewPath);
   if (!page || page.view !== "simple" || page.flow) {
-    console.error("usage: product.mjs pages|advanced flowchart/<name>.simple.workflow.json [out]");
+    console.error("usage: product.mjs pages|advanced|tabs flowchart/<name>.simple.workflow.json [out]");
     process.exit(2);
   }
   const overview = JSON.parse(readFileSync(overviewPath, "utf8"));
   if (cmd === "pages") console.log(pagesOf(overviewPath, overview).join("\n"));
   else if (cmd === "advanced" && out) writeFileSync(out, JSON.stringify(advancedOverview(overview, page.name)));
-  else { console.error("usage: product.mjs pages|advanced <overview> [out]"); process.exit(2); }
+  else if (cmd === "tabs" && out) console.log(writeTabs(overviewPath, overview, out));
+  else { console.error("usage: product.mjs pages|advanced|tabs <overview> [out]"); process.exit(2); }
 }

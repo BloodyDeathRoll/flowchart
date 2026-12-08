@@ -45,6 +45,11 @@ flowchart/<name>.coverage.json                   parts not drawn, with reasons
   to the overview it opened from.
 - `<name>.advanced.html` has no model of its own. `render.sh` renders it from
   the overview, with each link pointing at the flow's Advanced page instead.
+- `<name>.html` is the page to open: the Simple and Advanced views as two
+  tabs, Simple first, at one shared width. `render.sh` writes it, and adds a
+  small script to every page that shares the width by message, so it works
+  opened from disk as well as from a server. Commit every page with the
+  models.
 - All pages are pinned to the same commit, and coverage counts the boxes of
   every page together.
 - Simple pages are written for people; the content rules for detailed views
