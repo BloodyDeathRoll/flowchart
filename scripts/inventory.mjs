@@ -53,8 +53,9 @@ export const RULES = {
     for (const f of files.filter((f) => basename(f) === "vercel.json")) {
       const t = read(f);
       let crons;
-      try { crons = JSON.parse(t).crons || []; } catch { continue; }
-      for (const c of crons) {
+      try { crons = JSON.parse(t).crons; } catch { continue; }
+      for (const c of Array.isArray(crons) ? crons : []) {
+        if (!c || typeof c.path !== "string") continue;
         const i = t.indexOf(`"${c.path}"`);
         out.push(entry("cron", `${c.path} (${c.schedule})`, f, i < 0 ? 1 : lineOf(t, i)));
       }
@@ -122,7 +123,8 @@ export const RULES = {
   routeDecls(files, read) {
     const out = [];
     // `api.get("/x")` in a client is a call, not a route: only server objects, and no components
-    const js = /\b(?:app|router|hono)\.(get|post|put|patch|delete|all)\(\s*["'`]([^"'`]+)/g;
+    // the path starts with "/", so Express settings reads like app.get("env") are not routes
+    const js = /\b(?:app|router|hono)\.(get|post|put|patch|delete|all)\(\s*["'`](\/[^"'`]*)/g;
     const py = /@(?:app|router|bp|blueprint|api)\.(get|post|put|patch|delete|route|websocket)\(\s*["']([^"']+)/g;
     for (const f of files.filter((f) => CODE.test(f) && !TEST.test(f) && !/\.[jt]sx$/.test(f))) {
       const t = read(f);
@@ -275,7 +277,8 @@ export const RULES = {
   },
 };
 
-// The inventory of a list of tracked files. Returns { entries, unknown }.
+// The inventory of a list of tracked files. Returns { entries, unknown, skipped },
+// `skipped` being the number of vendored or example files left out.
 export function inventoryOf(all, read, executables = new Set()) {
   const files = all.filter((f) => !VENDORED.test(f));
   const unknown = [...new Set(files.flatMap((f) => UNKNOWN_STACKS.filter(([re]) => re.test(f)).map(([, s]) => `${s} (${f})`)))];
@@ -289,7 +292,7 @@ export function inventoryOf(all, read, executables = new Set()) {
     }
   }
   entries.sort((a, b) => a.kind.localeCompare(b.kind) || a.file.localeCompare(b.file) || a.line - b.line);
-  return { entries, unknown };
+  return { entries, unknown, skipped: all.length - files.length };
 }
 
 export function inventory(root) {
@@ -324,8 +327,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`inventory: ${root} is not a git repository (${e.message.split("\n")[0]})`);
     process.exit(2);
   }
-  const { entries, unknown } = result;
-  if (args.includes("--json")) console.log(JSON.stringify({ entries, unknown }, null, 2));
+  const { entries, unknown, skipped } = result;
+  if (args.includes("--json")) console.log(JSON.stringify({ entries, unknown, skipped }, null, 2));
   else for (const e of entries) console.log(`${e.kind.padEnd(11)} ${e.name}  (${e.file}:${e.line})`);
   if (unknown.length) {
     console.error(`inventory: no rules for ${unknown.join(", ")}. Add rules to scripts/inventory.mjs before drawing this product.`);
@@ -335,5 +338,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("inventory: found no parts. No rule recognised this product; add rules to scripts/inventory.mjs.");
     process.exit(1);
   }
-  if (!args.includes("--json")) console.error(`inventory: ${entries.length} parts`);
+  if (!args.includes("--json")) {
+    const note = skipped ? ` (${skipped} files in vendor/, third_party/, node_modules/ or examples/ not read)` : "";
+    console.error(`inventory: ${entries.length} parts${note}`);
+  }
 }

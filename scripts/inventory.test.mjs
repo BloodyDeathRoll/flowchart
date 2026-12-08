@@ -145,8 +145,9 @@ test("--json lists every entry with its file and line", () => {
   const dir = repo({ "scripts/a.sh": "", "scripts/b.py": "" });
   const r = spawnSync("node", [SCRIPT, dir, "--json"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
-  const { entries, unknown } = JSON.parse(r.stdout);
+  const { entries, unknown, skipped } = JSON.parse(r.stdout);
   assert.deepEqual(unknown, []);
+  assert.equal(skipped, 0);
   assert.deepEqual(entries.map((e) => [e.kind, e.file, e.line]), [["script", "scripts/a.sh", 1], ["script", "scripts/b.py", 1]]);
 });
 
@@ -157,7 +158,8 @@ test("review cases: index pages, same command in two files, client calls, key or
     "a/cli.py": 'sub.add_parser("run")\n', "b/cli.py": 'sub.add_parser("run")\n',
     "web/client.ts": 'api.get("/users")\nserver.post("/x")\n',
     "web/App.tsx": 'app.get("/not-a-route")\n',
-    "srv/index.js": 'app.get("/health", h)\n',
+    "srv/index.js": 'app.get("/health", h)\nconst env = app.get("env")\n',
+    "other/vercel.json": '{"crons": {"path": "/x"}}',
     "vercel.json": '{"crons": [{"schedule": "0 1 * * *", "path": "/api/nightly"}]}',
     "examples/go-demo/go.mod": "module x\n",
     "vendor/lib/scripts/x.sh": "",
@@ -176,4 +178,6 @@ test("review cases: index pages, same command in two files, client calls, key or
   assert.ok(!got.some((g) => /\/users web|\/x web|not-a-route/.test(g)), `client calls counted:\n${got.join("\n")}`);
   assert.deepEqual(unknown, [], "an example's go.mod is not the product's stack");
   assert.ok(!got.some((g) => g.includes("vendor/")), "vendored scripts are not parts");
+  assert.ok(!got.some((g) => /GET env/.test(g)), "a settings read is not a route");
+  assert.equal(inventory(dir).skipped, 2, "the example and vendored files are counted as skipped");
 });
