@@ -102,8 +102,10 @@ Read these files in full. They are the contract for every page:
    - **Coverage file, `<name>.coverage.json`:** only the parts that are not
      part of the product, each with a reason a reader can check. A part that
      matters to how the product runs is drawn, not listed.
-   - Leave out anything you could not find in the code. Never fill a gap
-     from memory or from what such products usually do.
+   - Leave out anything you could not find in the code, and say so in that
+     flow page's `meta.subtitle` (`content-rules.md`). Never fill a gap from
+     memory or from what such products usually do. Parts left out on purpose
+     go in the coverage file, not the subtitle.
 7. **Render the product:**
 
    ```sh

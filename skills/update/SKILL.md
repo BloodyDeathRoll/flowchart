@@ -20,8 +20,9 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
 
 1. **Find the models.** Every `flowchart/*.workflow.json` in the repo. If
    there is none, tell the user to run `/flowchart:init` or `/flowchart:adopt`
-   and stop. For a product's pages, run steps 2 to 4 on every page, so all of
-   them reach the same commit.
+   and stop. For a product's pages, run steps 2 to 4 (see what changed,
+   apply the line moves, review) on every page, so all of them reach the
+   same commit. The coverage file is not a page and has no pin.
 2. **See what changed:**
 
    ```sh
@@ -58,7 +59,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/update.md` in full, and
 
    For a product, render once from its overview:
    `flowchart/<name>.simple.workflow.json`. A new flow gets a box on the
-   overview and its Simple and Advanced pages (`model.md`, "Pages").
+   overview and its Simple and Advanced pages (`model.md`, "Pages"), written
+   and cited as in step 6 of `/flowchart:adopt`.
 
    Fix failures as the message says. A coverage failure names a new part of
    the product: draw it in a box, citing its file and line, or add it to
