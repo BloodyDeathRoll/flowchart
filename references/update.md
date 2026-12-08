@@ -10,9 +10,13 @@ The plugin's Stop hook (`scripts/stop-hook.mjs`) runs at the end of every
 Claude turn in a repo with a `flowchart/` folder. It sees commits made
 anywhere: in Claude, in a terminal, or pulled. When the commits since a
 model's pin changed a file the model draws, it asks Claude to run
-`/flowchart:update` before finishing. It asks once per `HEAD`, so declining
-does not loop. Commits that touch no drawn file leave the model as it is: the
-next update still sees them, because it diffs from the pin.
+`/flowchart:update` before finishing. It also asks when the commits added a
+part of the product (`scripts/inventory.mjs`) that no box draws and the
+coverage file (`coverage.md`) does not list, and names the part. A part whose
+lines only moved is not new: parts are named, not numbered by line. It asks
+once per `HEAD`, so declining does not loop. Commits that touch no drawn file
+and add no part leave the model as it is: the next update still sees them,
+because it diffs from the pin.
 
 After a rebase or a force-push the pin may no longer be in the branch's
 history: the model is then `diverged` and updates from the old pin, or

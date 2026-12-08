@@ -1,20 +1,33 @@
 #!/usr/bin/env node
 // Stop hook (references/update.md): at the end of each Claude turn, asks
 // Claude to run the update skill when commits since a model's pin changed a
-// file the model draws. Checks each HEAD once, so it asks at most once per
+// file the model draws, or added a part of the product (scripts/inventory.mjs)
+// that no box draws and the coverage file does not list. Checks each HEAD once, so it asks at most once per
 // HEAD. FLOWCHART_HOOK=off disables it. It never fails the turn: any error
 // means no ask.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changes } from "./changes.mjs";
+import { coverage, coverageFile } from "./coverage.mjs";
+import { inventory } from "./inventory.mjs";
 
+const list = (xs) => xs.slice(0, 5).join(", ") + (xs.length > 5 ? ", ..." : "");
 const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 
+// Ids of the parts at `head` that were not in the inventory at `pin`, are not
+// drawn by `models` and are not in `notDrawn`. Ids name a part, not its line,
+// so a part that only moved is not new.
+export function newParts(root, pin, head, models, notDrawn) {
+  const before = new Set(inventory(root, pin).entries.map((e) => e.id));
+  const added = inventory(root, head).entries.filter((e) => !before.has(e.id));
+  return coverage(added, models, notDrawn).missing.map((e) => e.id); // its errors are the render check's job
+}
+
 // Returns the reason to keep Claude working, or null to let it stop.
-// `check` is changes.mjs's changes(); tests pass a stand-in.
-export function decide({ cwd, stop_hook_active: active }, check = changes) {
+// `check` is changes.mjs's changes() and `parts` is newParts(); tests pass stand-ins.
+export function decide({ cwd, stop_hook_active: active }, check = changes, parts = newParts) {
   if (active || process.env.FLOWCHART_HOOK === "off" || !cwd) return null;
   let root, head, state;
   try {
@@ -31,6 +44,7 @@ export function decide({ cwd, stop_hook_active: active }, check = changes) {
   if (checked === head) return null;
 
   const behind = [];
+  const products = new Map(); // coverage file -> { pin, models } for models behind HEAD
   let failed = false;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".workflow.json")).sort()) {
     const path = join(dir, file);
@@ -46,22 +60,37 @@ export function decide({ cwd, stop_hook_active: active }, check = changes) {
       failed = true; // a git error, perhaps transient: this model is checked again next turn
       continue;
     }
+    if (r.status !== "behind" && r.status !== "diverged") continue;
     const drawn = r.citedChanged ?? [];
-    if ((r.status === "behind" || r.status === "diverged") && drawn.length > 0) {
-      behind.push(`flowchart/${file} (${drawn.slice(0, 5).join(", ")}${drawn.length > 5 ? ", ..." : ""})`);
+    if (drawn.length > 0) behind.push(`flowchart/${file} (${list(drawn)})`);
+    const cov = coverageFile(path);
+    const p = products.get(cov) ?? products.set(cov, { pin: doc.meta.repository.revision, models: [] }).get(cov);
+    p.models.push(doc);
+  }
+  const added = [];
+  for (const [cov, { pin, models }] of products) {
+    try {
+      const notDrawn = existsSync(cov) ? JSON.parse(readFileSync(cov, "utf8")).notDrawn ?? [] : [];
+      const ids = parts(root, pin, head, models, Array.isArray(notDrawn) ? notDrawn : []);
+      if (ids.length > 0) added.push(`${basename(cov, ".coverage.json")} (${list(ids)})`);
+    } catch {
+      failed = true; // checked again next turn, like a failed model check
     }
   }
   // With nothing to ask and a failed check, leave this HEAD unrecorded so the
   // next turn retries. Otherwise record it: an ask must never repeat each turn.
-  if (behind.length === 0 && failed) return null;
+  if (behind.length === 0 && added.length === 0 && failed) return null;
   try {
     writeFileSync(state, head + "\n");
   } catch {
     return null;
   }
-  if (behind.length === 0) return null;
+  if (behind.length === 0 && added.length === 0) return null;
+  const what = [];
+  if (behind.length > 0) what.push(`commits since the pinned commit changed files these models draw: ${behind.join("; ")}`);
+  if (added.length > 0) what.push(`commits added parts that no box draws yet: ${added.join("; ")}`);
   return (
-    `Flowchart: commits since the pinned commit changed files these models draw: ${behind.join("; ")}. ` +
+    `Flowchart: ${what.join(". Also, ")}. ` +
     "Run the flowchart update skill (/flowchart:update) now, then finish. " +
     "If the user does not want it now, finish without it; this reminder will not repeat for this commit."
   );
