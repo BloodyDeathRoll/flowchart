@@ -119,13 +119,13 @@ to P5-5, P5-7 needs P5-1 and P5-2, and P5-8 comes last.
 | Id | Work package |
 |---|---|
 | P5-1 | Inventory: a script (no AI) lists every part of a product, one entry per part (a cron line, a route handler, a CLI command, a page, a script, a tool, a worker, a hook, a runbook or playbook doc), each with its file and line. Detection is rules per ecosystem; an empty inventory, or a stack it doesn't recognise, fails instead of passing at 0 of 0 |
-| P5-2 | Coverage check: every inventory entry is cited by a box at its own file and line (a box citing a file covers only the entries it cites), or named in `flowchart/<name>.coverage.json` with a non-empty reason; the check fails otherwise and the page shows "N of M parts drawn"; runs in `render.sh` and CI |
+| P5-2 | Coverage check: every inventory entry is cited by a box at its own file and line (a box citing a file covers only the entries it cites), or named in `flowchart/<name>.coverage.json` with a non-empty reason. Entry lines that only moved are re-pinned by the update script (P3-2), like box citations; a coverage entry whose part no longer exists fails. The check fails otherwise and the page shows "N of M parts drawn"; runs in `render.sh` and CI |
 | P5-3 | Model for the whole product: one overview with every flow as a stage, one page per flow, linked both ways |
 | P5-4 | Plain language: content rules for human-readable labels; code names and file links only in a box's details |
 | P5-5 | Simple and Advanced tabs: `flowchart/<name>.html` opens on two tabs, Simple (the overview and its stage pages) and Advanced (one detailed page per flow), at the same width. It must work opened from disk: Chrome blocks one local page from reading another, so the pages share their width by message |
 | P5-6 | `adopt` and `init` draw every flow, not one, and pass the coverage check |
 | P5-7 | The update hook flags a commit that adds a part not yet drawn |
-| P5-8 | Acceptance: re-adopt Rosa and WTW; the coverage check passes, including Rosa's spot seeding and WTW's taste games |
+| P5-8 | Acceptance: re-adopt Rosa and WTW; the coverage check passes, including Rosa's spot seeding and WTW's taste games; the tabs page works opened from disk in Firefox and Chrome |
 
 ## 5. Later
 
