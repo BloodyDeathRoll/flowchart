@@ -21,6 +21,13 @@ otherwise.
 - **Output:** a standalone HTML page anyone can open. No account needed.
 - **Content rules:** carried over from the `workflow-graph` skill. Every box
   traces to a file. Gates and failure paths are drawn.
+- **Full coverage (decided 2026-12-08):** every part of the code is drawn,
+  not only the main flow. Each part of the product is either drawn or named in
+  a "not drawn, because" list, and a check fails when something is in
+  neither.
+- **Written for people:** plain language on the boxes; code names and file
+  links only in the details. Two views: Simple (every flow as a stage, click
+  a stage to see its steps) and Advanced (every step, with failure paths).
 
 ## 2. Architecture
 
@@ -100,6 +107,22 @@ milestone.
 | P4-1 | Docs and examples: install, `init`, `adopt`, hook, one example product |
 | P4-2 | Publish: plugin marketplace entry and a tagged release |
 | P4-3 | Turn on and off per project: installed once per user and off by default; `enable` / `disable` at project scope turns it on and off in one project |
+
+### Phase 5 — Full coverage
+
+Found on 2026-12-08: `adopt` drew only the main runtime loop, so Rosa's
+spot seeding and WTW's taste games were missing, and no check noticed.
+
+| Id | Work package |
+|---|---|
+| P5-1 | Inventory: a script (no AI) lists every part of a product: crons, CLI commands, API routes, pages, scripts, tools, workers, hooks and runbook or playbook docs |
+| P5-2 | Coverage check: every inventory item is cited by a box or named in a "not drawn, because" list; the check fails otherwise and the page shows "N of M parts drawn"; runs in `render.sh` and CI |
+| P5-3 | Model for the whole product: one overview with every flow as a stage, one page per flow, linked both ways |
+| P5-4 | Plain language: content rules for human-readable labels; code names and file links only in a box's details |
+| P5-5 | Simple and Advanced tabs: one page with both views at the same width, opened from disk or a server |
+| P5-6 | `adopt` and `init` draw every flow, not one, and pass the coverage check |
+| P5-7 | The update hook flags a commit that adds a part not yet drawn |
+| P5-8 | Acceptance: re-adopt Rosa and WTW; the coverage check passes, including Rosa's spot seeding and WTW's taste games |
 
 ## 5. Later
 
