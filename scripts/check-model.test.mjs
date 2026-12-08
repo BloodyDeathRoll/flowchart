@@ -154,3 +154,29 @@ test("a gate not built yet is tagged planned · human", () => {
   doc.nodes[0].tag = "planned · human";
   assert.deepEqual(checkContent("m", doc), []);
 });
+
+test("product pages say it in plain words; single models keep code names", async () => {
+  const { checkModel } = await import("./check-model.mjs");
+  const page = (labels, extra = {}) => ({
+    schema_version: 2, diagram_type: "workflow", meta: { output: "demo.simple.gather.html", subtitle: "plan", parentHref: "demo.simple.html" },
+    lanes: [{ id: "l", label: "Every 6 hours" }], edges: [],
+    nodes: labels.map((label, i) => ({ id: `n${i}`, lane: "l", col: i, type: "backend", label, sublabel: "plain" })), ...extra,
+  });
+  const plain = ["NOAA GFS-Wave", "Check accuracy against buoys", "Every spot, 0–100 per hour", "GFS-Wave + ECMWF, 50/50",
+    "rosa.surf spot pages", "Less / More", "Works on iOS and Android", "Taste games (beta)", "Google sign-in"];
+  assert.deepEqual(checkModel("x/demo.simple.gather.workflow.json", page(plain)), []);
+
+  for (const [label, kind] of [
+    ["write_spot_json", "snake_case"], ["injectStretchPick", "camelCase"], ["after() runs", "call"],
+    ["vercel deploy --prebuilt", "flag"], ["publish.sh", "file name"], ["src/app/play", "path"], ["the `rec4` key", "backticks"],
+  ]) {
+    const problems = checkModel("x/demo.simple.gather.workflow.json", page([label]));
+    assert.ok(problems.some((p) => p.includes("plain words") && p.includes(kind)), `${label}: ${problems.join("\n")}`);
+  }
+  const edge = page(["A", "B"], { edges: [{ from: "n0", to: "n1", label: "skill.json" }] });
+  assert.ok(checkModel("x/demo.simple.gather.workflow.json", edge).some((p) => /edge "n0" -> "n1" has a file name/.test(p)));
+
+  const single = page(["write_spot_json"]);
+  single.meta = { output: "demo.html", subtitle: "plan" };
+  assert.ok(!checkModel("x/demo.workflow.json", single).some((p) => /plain words/.test(p)), "a single model keeps code names");
+});

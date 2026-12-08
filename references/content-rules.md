@@ -25,10 +25,42 @@ diagram.
   them, not from prose about it. A README is a hypothesis; the config is the
   fact. Cite the file that holds the number.
 
+## Written for people
+
+The pages of a product drawn in full (`model.md`, "Pages") are read by people
+who do not know the code. On every Simple and Advanced page:
+
+- **Plain words on the canvas.** Box labels and sublabels, lane names, arrow
+  labels and rules cards say what happens in everyday words:
+  `Download the forecasts`, `Check accuracy against buoys`,
+  `Every spot, 0–100 per hour`. Product and service names are fine
+  (`NOAA GFS-Wave`, `Vercel`, `Google sign-in`). **(checked)**
+- **Code names only in the details.** File names, function and variable
+  names, commands and flags go in `explanation`, `tag` and `sources`, which
+  show when a box is opened. The check rejects, on the canvas: backticks,
+  `snake_case`, `camelCase` identifiers, calls like `run()`, flags like
+  `--prebuilt`, file names like `cli.py`, and paths like `src/app/play`.
+  **(checked)**
+- **Name every model.** The Gather or Download box names each model or data
+  source it uses, or each gets its own box. A reader must find "what models
+  run" without opening anything.
+- **Say what it is first.** The overview's `meta.subtitle` opens with one or
+  two sentences on what the product is and when it runs.
+
+Simple pages show the flow only: one box per step, no runtime pills, no
+failure rows. They need no `tag` or rules cards. Advanced pages keep every
+rule below, with plain words on the canvas: gates, failure rows, runtime
+pills and four rules cards.
+
+A single `<name>.workflow.json` (one model, not pages) keeps the rules below
+as they are, code names included.
+
 ## Boxes
 
-- **A box is a noun with a job.** `label` is the component name from the code
-  or plan (`publish.sh`, `quota guard`, `write_spot_json`), not a category.
+- **A box is a noun with a job.** On a single-model diagram, `label` is the
+  component name from the code or plan (`publish.sh`, `quota guard`,
+  `write_spot_json`), not a category. On product pages it is plain words
+  (see above).
 - **`sublabel` says the mechanism or the number** in one short line:
   `rosa-data, max-age 300` beats `deploys data`.
 - **Name the guarantee** when there is one: idempotent, never auto-publishes,
