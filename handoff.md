@@ -44,6 +44,6 @@ Build and ship the Flowchart Claude Code plugin (repo BloodyDeathRoll/flowchart)
 - Pages site root returned 404 without `index.html`; the workflow now copies `<name>.html` to `index.html`. First deploy of that hit a transient GitHub artifact error; re-run worked.
 
 ## Next Step
-1. Nothing is pending. If the user turns on another project: README "Turn it on in a project" steps, `/flowchart:adopt`, then (ask first) copy rosa's `.github/workflows/flowchart-pages.yml` with the name changed, enable Pages (`gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow`), add a README link.
+1. No blocking work; optional follow-ups are in item 2. If the user turns on another project: README "Turn it on in a project" steps, `/flowchart:adopt`, then (ask first) copy rosa's `.github/workflows/flowchart-pages.yml` with the name changed, enable Pages (`gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow`), add a README link.
 2. Follow-ups noted, not done: the plugin doesn't create the Pages workflow or README link itself; `README.md` says "Tested on Linux only"; rosa workspace `tachyon-ig-redirect` (2 own commits, far behind main) still has Flowchart off.
 3. History, not permission: on 2026-12-08 the user approved publishing rosa and WTW charts publicly and pushing to rosa main; re-ask before publishing anything new.
